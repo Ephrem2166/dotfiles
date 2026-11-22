@@ -141,6 +141,7 @@ fi
 # ---------------------------------------------------------------------------
 alias shutdown='sudo shutdown -h now'
 alias restart='sudo reboot'
+alias sudo='sudo '              # trailing space: aliases also expand after sudo (`sudo ll`)
 alias caffienate='systemd-inhibit tail -f /dev/null'
 
 # ---------------------------------------------------------------------------

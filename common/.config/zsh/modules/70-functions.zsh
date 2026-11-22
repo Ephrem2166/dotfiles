@@ -251,6 +251,21 @@ ssh-create() {
   [[ -f "$key.pub" ]] && chmod 644 "$key.pub"
 }
 
+ssh() {
+  local term=$TERM
+  case $TERM in
+    alacritty*|foot*|xterm-kitty|wezterm*|st-256color|rxvt-unicode*) term=xterm-256color ;;
+    tmux*) term=screen-256color ;;
+  esac
+  TERM=$term command ssh "$@"
+}
+
+groot() {
+  local root
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || { print -u2 'groot: not inside a git repository'; return 1; }
+  builtin cd -- "$root"
+}
+
 # ---------------------------------------------------------------------------
 # History statistics  (usage: historystat [N])
 # ---------------------------------------------------------------------------

@@ -59,6 +59,36 @@ fg-bg() {
 }
 zle -N fg-bg
 
+# --- clipboard: copy the command line / paste the clipboard (Wayland or X11) ---
+# Helpers `_clip` and `_clip_paste` live in 70-functions.zsh (resolved when the widget runs).
+copy-buffer-to-clipboard() {
+  [[ -z $BUFFER ]] && { zle -M 'Nothing to copy'; return 0; }
+  if print -rn -- "$BUFFER" | _clip; then
+    zle -M 'Command line copied to clipboard'
+  else
+    zle -M 'No clipboard tool (install wl-clipboard or xclip)'
+  fi
+}
+zle -N copy-buffer-to-clipboard
+
+paste-from-clipboard() {
+  local text
+  text=$(_clip_paste) || { zle -M 'No clipboard tool (install wl-clipboard or xclip)'; return 0; }
+  LBUFFER+=$text
+}
+zle -N paste-from-clipboard
+
+# --- accept-autosuggestion — resolved when pressed, so it works whether the plugin is
+# loaded immediately or deferred; without the plugin it just jumps to the end of the line.
+accept-autosuggestion() {
+  if (( $+widgets[autosuggest-accept] )); then
+    zle autosuggest-accept
+  else
+    zle end-of-line
+  fi
+}
+zle -N accept-autosuggestion
+
 
 # ---------------------------------------------------------------------------
 # History navigation
@@ -124,6 +154,11 @@ bindkey '^[y'    yank
 bindkey '^[e'    edit-command-line
 bindkey '^[s'    sudo-command-line       # Alt+s: toggle sudo (replaces spell-word)
 bindkey '^z'     fg-bg
+bindkey '^[Y'    copy-buffer-to-clipboard   # Alt+Shift+y: copy the command line
+bindkey '^[V'    paste-from-clipboard       # Alt+Shift+v: paste the clipboard
+bindkey '^@'     accept-autosuggestion      # Ctrl+Space (swallowed by tmux if that is your prefix)
+bindkey '^[a'    accept-autosuggestion      # Alt+a: works everywhere, also inside tmux
+
 bindkey '\e\C-u' up-directory
 bindkey '^[[Z'   reverse-menu-complete    # Shift+Tab
 

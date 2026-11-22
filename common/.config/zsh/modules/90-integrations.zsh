@@ -172,3 +172,51 @@ fi
 if (( ! $+functions[command_not_found_handler] )) && [[ -r /etc/zsh_command_not_found ]]; then
   source /etc/zsh_command_not_found
 fi
+
+
+# Long command notifications
+if (( $+commands[notify-send] )); then
+  zmodload zsh/datetime                 # $EPOCHSECONDS
+  typeset -g _notify_start _notify_cmd
+  : ${ZSH_NOTIFY_AFTER:=60}
+  : ${ZSH_NOTIFY_IGNORE:='(nvim|vim|vi|less|man|htop|btop|top|ssh|mosh|tmux|t|y|yazi|watch|tail|journalctl|ncdu|lazygit|emacs|e|ec|ew|fzf|fg|bg)'}
+
+  _notify_preexec() {
+    _notify_start=$EPOCHSECONDS
+    _notify_cmd=$1
+  }
+
+  _notify_precmd() {
+    local rc=$?                         # must be the first statement
+    [[ -n $_notify_start ]] || return $rc
+    local dur=$(( EPOCHSECONDS - _notify_start ))
+    local word=${${(z)_notify_cmd}[1]} text=${_notify_cmd[1,120]} took
+    _notify_start=
+    (( dur >= ZSH_NOTIFY_AFTER )) || return $rc
+    (( rc == 130 )) && return $rc       # interrupted with Ctrl-C
+    [[ $word == ${~ZSH_NOTIFY_IGNORE} ]] && return $rc
+    text=${text//&/&amp;}; text=${text//</&lt;}
+    (( dur >= 60 )) && took="$(( dur / 60 ))m$(( dur % 60 ))s" || took="${dur}s"
+    if (( rc == 0 )); then
+      notify-send -a zsh -i utilities-terminal -- "✔ Finished in $took" "$text" &>/dev/null &!
+    else
+      notify-send -a zsh -u critical -i dialog-error -- "✘ Failed (exit $rc) after $took" "$text" &>/dev/null &!
+    fi
+    return $rc
+  }
+
+  precmd_functions=(_notify_precmd $precmd_functions)   # FIRST, so $? is still the command's
+  add-zsh-hook preexec _notify_preexec
+fi
+
+
+# Cursor Shape
+if [[ $TERM != (linux|dumb|) ]]; then
+  : ${ZSH_CURSOR_SHAPE:=0}
+  _cursor_precmd() {
+    local rc=$?
+    print -n "\e[${ZSH_CURSOR_SHAPE} q"
+    return $rc
+  }
+  add-zsh-hook precmd _cursor_precmd
+fi
