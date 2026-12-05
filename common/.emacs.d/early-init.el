@@ -2,11 +2,13 @@
 ;;; Commentary:
 ;;; Code:
 ;;; General
-(setopt user-emacs-directory "~/dotfiles/common/.emacs.d/")
+;; (setopt user-emacs-directory "~/dotfiles/common/.emacs.d/")
+(setq user-emacs-directory (expand-file-name "~/dotfiles/common/.emacs.d/"))
+
 ;;; Garbage Collection Settings
 (setq gc-cons-threshold most-positive-fixnum
-	  gc-cons-percentage 0.6
-	  read-process-output-max (* 4 1024 1024))
+      gc-cons-percentage 0.6
+      read-process-output-max (* 4 1024 1024))
 
 ;; From Doom Emacs
 ;;; File Name Handler List
@@ -16,11 +18,12 @@
 (defvar file-name-handler-alist-old file-name-handler-alist)
 (setq file-name-handler-alist nil)
 (add-hook 'emacs-startup-hook
-		  (lambda ()
-			(setq gc-cons-threshold (* 100 1024 1024))
-			(setq gc-cons-percentage 0.1)
-			(setq file-name-handler-alist file-name-handler-alist-old)
-			))
+          (lambda ()
+            (setq gc-cons-threshold (* 100 1024 1024))
+            (setq gc-cons-percentage 0.1)
+            (setq file-name-handler-alist
+
+                  (delete-dups (append file-name-handler-alist file-name-handler-alist-old)))))
 ;; Suppress GC messages for a cleaner startup log.
 (setq garbage-collection-messages nil)
 
@@ -42,11 +45,17 @@
 
 ;; (setq native-comp-async-jobs-number 1) ;; Slower but also quieter
 (setq native-comp-async-jobs-number (min 4 (num-processors)))
+
+;; Point the cache to eln-cache
+(when (and (fboundp 'startup-redirect-eln-cache)
+           (fboundp 'native-comp-available-p)
+           (native-comp-available-p))
+  (startup-redirect-eln-cache (expand-file-name "eln-cache/" user-emacs-directory)))
 ;;; Hack to avoid being flashbanged
 (defun my/emacs-no-minibuffer-scroll-bar (frame)
   "Remove the minibuffer scroll bars from FRAME."
   (when scroll-bar-mode
-	(set-window-scroll-bars (minibuffer-window frame) nil nil nil nil :persistent)))
+    (set-window-scroll-bars (minibuffer-window frame) nil nil nil nil :persistent)))
 
 (add-hook 'after-make-frame-functions #'my/emacs-no-minibuffer-scroll-bar)
 ;; Remove minibuffer scroll bars (initial frame included).
@@ -61,23 +70,23 @@
  not retain the generic background set by the function
  `prot-emacs-avoid-initial-flash-of-light'."
   (when-let* ((theme (car custom-enabled-themes)))
-	(enable-theme theme)))
+    (enable-theme theme)))
 
 (defun ef/avoid-initial-flash-of-light ()
   "Avoid flash of light when starting Emacs."
   (setq default-frame-alist '(
-							  (tool-bar-lines . 0)
-							  (menu-bar-lines . 0)
-							  (horizontal-scroll-bars)
-							  (vertical-scroll-bars)
-							  (undecorated-round . t)
-							  (background-color . "#282C34")
-							  (ns-appearance . dark)
-							  (ns-transparent-titlebar . t)
-							  (width . 80)
-							  (height . 44)
-							  )
-		)
+                              (tool-bar-lines . 0)
+                              (menu-bar-lines . 0)
+                              (horizontal-scroll-bars)
+                              (vertical-scroll-bars)
+                              (undecorated-round . t)
+                              (background-color . "#282C34")
+                              (ns-appearance . dark)
+                              (ns-transparent-titlebar . t)
+                              (width . 80)
+                              (height . 44)
+                              )
+        )
   ;; Alternatively
   ;; (push '(width . 80) default-frame-alist)
   ;; (push '(height . 44) default-frame-alist)
@@ -94,7 +103,19 @@
 (ef/avoid-initial-flash-of-light)
 
 ;; Hide mode line during startup, restore after.
-(setq mode-line-format nil)
+;; (setq mode-line-format nil)
+
+;; Hide mode line during startup, restore after.
+;; `setq-default': a plain `setq' only hid it in the current buffer, forever.
+(defvar ef/startup-mode-line-format (default-value 'mode-line-format)
+  "Default `mode-line-format', saved before it is hidden during startup.")
+(setq-default mode-line-format nil)
+(add-hook 'emacs-startup-hook
+          (lambda ()
+            ;; Only restore if nothing (e.g. the modeline module) set one meanwhile.
+            (unless (default-value 'mode-line-format)
+              (setq-default mode-line-format ef/startup-mode-line-format)))
+          90)
 ;; (add-hook 'emacs-startup-hook
 ;; 		  (lambda () (setq-default mode-line-format default-mode-line-format)))
 
@@ -134,9 +155,12 @@
 ;; (setopt inhibit-startup-screen t)
 (setopt inhibit-x-resources t)
 (setopt inhibit-startup-buffer-menu t)
-;; (setopt inhibit-startup-echo-area-message t)
 (setopt inhibit-default-init t)
-(setopt inhibit-startup-message nil)
+;; (setopt inhibit-startup-echo-area-message t)
+;; NOTE: `inhibit-startup-message', `inhibit-splash-screen' and
+;; `inhibit-startup-screen' are all aliases of one variable; setting it to nil
+;; here used to undo the `t' above.
+;; (setopt inhibit-startup-message nil)
 (setopt initial-scratch-message nil)
 (setopt initial-major-mode 'fundamental-mode)
 
@@ -169,7 +193,9 @@
 (setq package-quickstart nil)
 (setq package-archives nil)
 (setq load-prefer-newer t)
-(setq package--init-file-ensured nil)
+;; (setq package--init-file-ensured nil)
+;; Needed before `use-package' loads for `imenu' support to take effect.
+(setq use-package-enable-imenu-support t)
 ;;; Avoid raising the *Messages* buffer if anything is still without
 ;; lexical bindings
 (setopt warning-minimum-level :error)
@@ -178,7 +204,7 @@
 
 ;; Disable bidirectional text scanning for a modest performance boost.
 (setq-default bidi-display-reordering 'left-to-right
-			  bidi-paragraph-direction 'left-to-right)
+              bidi-paragraph-direction 'left-to-right)
 
 ;; Disabling the BPA makes redisplay faster
 (setq bidi-inhibit-bpa t)
@@ -207,12 +233,12 @@
 ;;; Profile emacs startup
 (defun my/display-startup-time ()
   (add-hook 'after-init-hook
-			(lambda ()
-			  (message "🚀 Emacs loaded in %s with %d garbage collections."
-					   (format "%.3f seconds"
-							   (float-time
-								(time-subtract after-init-time before-init-time)))
-					   gcs-done))))
+            (lambda ()
+              (message "🚀 Emacs loaded in %s with %d garbage collections."
+                       (format "%.3f seconds"
+                               (float-time
+                                (time-subtract after-init-time before-init-time)))
+                       gcs-done))))
 (my/display-startup-time)
 ;; (eval-and-compile
 ;;   (defconst emacs-start-time (current-time))
@@ -244,14 +270,18 @@
 
 
 ;;; Increase CPU Processing Restrictions
-;; Increase process output buffer for LSP
+;; Increase process output buffer for LSP.  Take the larger of 4MB and the
+;; kernel's pipe limit (the old code could *lower* the 4MB set above to 1MB).
 (when (boundp 'read-process-output-max)
   (setq-default process-adaptive-read-buffering nil
-				read-process-output-max
-				(or (ignore-errors (with-temp-buffer
-									 (insert-file-contents "/proc/sys/fs/pipe-max-size")
-									 (string-to-number (buffer-string))))
-					(* 4 1024 1024))))
+                read-process-output-max
+                (max (* 4 1024 1024)
+                     (or (ignore-errors
+                           (with-temp-buffer
+                             (insert-file-contents "/proc/sys/fs/pipe-max-size")
+                             (string-to-number (buffer-string))))
+                         0))))
+
 
 
 
