@@ -132,8 +132,8 @@ When ALL-FRAMES is non-nil, consider every visible frame."
       (with-current-buffer buf
         (my/auto-revert-current-buffer-h))))
   :hook
-  (after-save-hook . my/auto-revert-visible-buffers-h)
-  (after-change-major-mode-hook . my/auto-revert-current-buffer-h)
+  (after-save . my/auto-revert-visible-buffers-h)
+  (after-change-major-mode . my/auto-revert-current-buffer-h)
   )
 
 ;;; Auto Insert
@@ -262,7 +262,7 @@ When ALL-FRAMES is non-nil, consider every visible frame."
   :hook
   ((prog-mode . display-line-numbers-mode)
 
-   (text-mode .display-line-numbers-mode)
+   (text-mode . display-line-numbers-mode)
    )
   :config
   ;; If non-nil, count number of lines to use for line number width.
@@ -517,7 +517,7 @@ When ALL-FRAMES is non-nil, consider every visible frame."
   :ensure nil
   :defer t
   :hook
-  ((after-init-hook . electric-pair-mode)
+  ((after-init . electric-pair-mode)
    (prog-mode . electric-indent-local-mode))
   :custom
   (electric-pair-inhibit-predicate 'electric-pair-default-inhibit)
