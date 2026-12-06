@@ -267,8 +267,8 @@
         corfu-separator ?\s  ;; use space
         corfu-scroll-margin 5
         corfu-on-exact-match 'insert
-        corfu-quit-at-boundary 'insert)
-  (setq corfu-popupinfo-delay '(0.5 . 0.2))
+        corfu-quit-at-boundary 'separator)
+  ;; (setq corfu-popupinfo-delay '(0.5 . 0.2))
   (setq corfu-indexed-mode t)
   ;; Enable Corfu in minibufer as long as no other completion UI is active.
   ;; (defun corfu-enable-always-in-minibuffer ()
@@ -308,14 +308,14 @@ Auto-completion is disabled."
   (global-corfu-mode)
   (corfu-history-mode)
   ;; (corfu-popupinfo-mode)
-  (corfu-indexed-mode)
+  ;; (corfu-indexed-mode)
   :bind (:map corfu-map
               ("<tab>" . corfu-next)
               ("RET" . corfu-complete)
               ;; ("<tab>" . corfu-complete)
               ("SPC" . corfu-insert-separator)
               ("M-d" . corfu-info-documentation)
-              ("<esc>" . corfu-quit)
+              ("<escape>" . corfu-quit)
               )
 
   )
@@ -505,11 +505,11 @@ Auto-completion is disabled."
   ;; (setq-default case-fold-search t)   ; For general regexp
   (setq read-file-name-completion-ignore-case t)
   (setq completion-category-defaults nil)
-  (setq  completion-category-overrides
-         '((file (styles partial-completion))))
   (setq orderless-style-dispatchers
         '(ef-orderless-literal
-          ef-orderless-beg-or-end))
+          ef-orderless-beg-or-end
+          ef-orderless-file-ext
+          ))
   (defun ef-orderless-file-ext (word _index _total)
     "Expand WORD. to a file suffix when completing file names."
     (when (and minibuffer-completing-file-name
@@ -575,7 +575,6 @@ Auto-completion is disabled."
               ("C-j" . vertico-next)
               ("C-k" . vertico-previous)
               ("C-f" . vertico-exit-input)
-              ("C-c v r" . vertico-repeat)
               ("C-c v s" . vertico-suspend)
               :map minibuffer-local-map
               ("M-h" . vertico-directory-up))
@@ -585,7 +584,13 @@ Auto-completion is disabled."
   (setq vertico-scroll-margin 0)
   (setq vertico-cycle t)
   (setq vertico-count 10)
-  (setq vertico-resize 'grow)
+  (setq vertico-resize 'grow-only)
+  ;; Recommended by Vertico: allow recursive minibuffers and keep the cursor
+  ;; out of the prompt.
+  (setq enable-recursive-minibuffers t)
+  (setq minibuffer-prompt-properties
+        '(read-only t cursor-intangible t face minibuffer-prompt))
+  (add-hook 'minibuffer-setup-hook #'cursor-intangible-mode)
   ;; Hide commands that don't match current mode
   (setq read-extended-command-predicate #'command-completion-default-include-p)
   ;; (vertico-multiform-mode)
@@ -599,6 +604,16 @@ Auto-completion is disabled."
   :init
   (vertico-mode)
   )
+
+;;; Vertico Repeat
+;; `vertico-repeat' only works if the history is saved on every minibuffer
+;; session, and it is meant to be called from *outside* the minibuffer.
+(use-package vertico-repeat
+  :ensure nil
+  :after vertico
+  :hook (minibuffer-setup . vertico-repeat-save)
+  :bind ("C-c v r" . vertico-repeat))
+
 
 ;;; Vertico Prescient
 (use-package vertico-prescient

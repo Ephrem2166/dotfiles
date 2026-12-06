@@ -6,6 +6,19 @@
 (dolist (paths (list (expand-file-name "modules" user-emacs-directory)))
   (add-to-list 'load-path paths))
 
+;; Load a module, but keep going (and say so) if one of them is broken.
+;; `condition-case-unless-debug' keeps `--debug-init' working.
+(defun ef/require (feature)
+  "Require FEATURE; on failure warn and continue with the next module."
+  (condition-case-unless-debug err
+      (require feature)
+    (error
+     (display-warning 'ef-init
+                      (format "Failed to load `%s': %s" feature (error-message-string err))
+                      :error)
+     nil)))
+
+
 ;; Move customization settings out of init.el
 (setq custom-file (expand-file-name "custom.el" user-emacs-directory))
 (when (file-exists-p custom-file)
@@ -17,42 +30,40 @@
 (elpaca-wait)
 
 ;; Alternative to elpaca: Builtin
-;; (require 'ef-package)
+;; (ef/require 'ef-package)
 
-(require 'ef-core)
-(require 'ef-themes)
-(require 'ef-icons)
-(require 'ef-fonts)
-(require 'ef-evil)
+(ef/require 'ef-core)
+(ef/require 'ef-themes)
+(ef/require 'ef-icons)
+(ef/require 'ef-fonts)
+(ef/require 'ef-evil)
 
-(require 'ef-keybindings)
-(require 'ef-functions)
-(require 'ef-modeline)
-(require 'ef-appearance)
+(ef/require 'ef-keybindings)
+(ef/require 'ef-functions)
+(ef/require 'ef-modeline)
+(ef/require 'ef-appearance)
 
-(require 'ef-completion)
-(require 'ef-minibuffer)
-(require 'ef-yasnippet)
+(ef/require 'ef-completion)
+(ef/require 'ef-minibuffer)
+(ef/require 'ef-yasnippet)
 
-(require 'ef-dired)
-(require 'ef-shell)
-(require 'ef-vcs)
-(require 'ef-utilities)
+(ef/require 'ef-dired)
+(ef/require 'ef-shell)
+(ef/require 'ef-vcs)
+(ef/require 'ef-utilities)
 
-(require 'ef-development)
-(require 'ef-languages)
-
-(require 'ef-writing)
-(require 'ef-reading)
-
-(require 'ef-org)
-(require 'ef-org-agenda)
-(require 'ef-org-capture)
-(require 'ef-org-external)
+(ef/require 'ef-development)
+(ef/require 'ef-languages)
+(ef/require 'ef-writing)
+(ef/require 'ef-reading)
+(ef/require 'ef-org)
+(ef/require 'ef-org-agenda)
+(ef/require 'ef-org-capture)
+(ef/require 'ef-org-external)
 ;; External
-(require 'ef-programming)
-;; (require 'ef-comm)
-(require 'ef-experiment)
-;; (require 'ef-general)
-;; (require 'ef-company)
-;; (require 'ef-lsp)
+(ef/require 'ef-programming)
+;; (ef/require 'ef-comm)
+(ef/require 'ef-experiment)
+;; (ef/require 'ef-general)
+;; (ef/require 'ef-company)
+;; (ef/require 'ef-lsp)

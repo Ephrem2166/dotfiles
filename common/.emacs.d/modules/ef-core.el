@@ -1,6 +1,10 @@
 ;;; ef-core.el ---  -*- lexical-binding: t; no-byte-compile: t; -*-
 ;;; Commentary:
 ;;; Code:
+;; Make sure the directories used by the settings below exist.
+(dolist (dir '("etc/" "etc/backup/" "etc/autosave/"))
+  (make-directory (expand-file-name dir user-emacs-directory) t))
+
 ;;; Wrapper
 (defun inhibit-messages-wrapper! (function)
   "Prevent FUNCTION from showing messages in the echo area"
@@ -43,7 +47,7 @@
   :ensure nil
   :custom
   (abbrev-file-name (expand-file-name "etc/abbrev.el" user-emacs-directory))
-  (quietly-read-abbrev-file abbrev-file-name)
+  ;; (quietly-read-abbrev-file abbrev-file-name)
   (save-abbrevs 'silently)
   (abbrev-suggest t)
   (abbrev-suggest-hint-threshold 2)
@@ -70,6 +74,13 @@
       ("DELETE" "🗑️  DELETE:"  nil :case-fixed t)
       )
     )
+  ;; Expand only where it makes sense: never in Org (typing the TODO keyword
+  ;; would turn it into an emoji) and, in programming modes, only in comments.
+  (abbrev-table-put global-abbrev-table :enable-function
+                    (lambda ()
+                      (cond ((derived-mode-p 'org-mode) nil)
+                            ((derived-mode-p 'prog-mode) (nth 4 (syntax-ppss)))
+                            (t t))))
   ;; (setq-default abbrev-mode t)
   (add-hook 'prog-mode-hook #'my/enable-abbrev)
   (add-hook 'text-mode-hook #'my/enable-abbrev)
@@ -131,6 +142,11 @@ When ALL-FRAMES is non-nil, consider every visible frame."
     (dolist (buf (my/visible-buffers))
       (with-current-buffer buf
         (my/auto-revert-current-buffer-h))))
+  ;; The other half of this pattern: also check when the selected window or
+  ;; the frame focus changes, otherwise external edits are rarely noticed.
+  (add-hook 'window-selection-change-functions
+            (lambda (_frame) (my/auto-revert-visible-buffers-h)))
+  (add-function :after after-focus-change-function #'my/auto-revert-visible-buffers-h)
   :hook
   (after-save . my/auto-revert-visible-buffers-h)
   (after-change-major-mode . my/auto-revert-current-buffer-h)
@@ -206,7 +222,7 @@ When ALL-FRAMES is non-nil, consider every visible frame."
   (setq compilation-scroll-output 'first-error)
   (setq compilation-skip-threshold 0)
   (setq next-error-verbose nil)
-  (setq compilation-window-height 100)
+  (setq compilation-window-height 15)
   (setq compilation-message-face 'default)
   (setq compilation-read-command nil))
 
@@ -267,7 +283,7 @@ When ALL-FRAMES is non-nil, consider every visible frame."
   :config
   ;; If non-nil, count number of lines to use for line number width.
   (setq display-line-numbers-width-start t)
-  (setq-default display-line-numbers 'visual)
+  (setq display-line-numbers 'visual)
   (setq-default display-line-numbers-widen t)
   ;; Dynamically manage line-number size
   (setq-default display-line-numbers-width nil)
@@ -313,7 +329,7 @@ When ALL-FRAMES is non-nil, consider every visible frame."
   (setopt ring-bell-function #'ignore)
   (setopt default-input-method nil)
   (setopt use-short-answers t)
-  (fset 'yes-or-no-p 'y-or-n-p)
+  ;; (fset 'yes-or-no-p 'y-or-n-p)
   (setopt confirm-nonexistent-file-or-buffer nil)
   (setopt confirm-kill-emacs 'y-or-n-p)
   (setopt confirm-kill-processes t)
@@ -339,8 +355,7 @@ When ALL-FRAMES is non-nil, consider every visible frame."
 
   ;; Help Related
   (setopt help-enable-completion-auto nil
-          help-enable-autoload nil
-          help-enable-symbol-autoload nil
+          help-enable-auto-load nil
           help-window-select t)
 
   ;;(setopt bookmark-save-flag 1)
@@ -352,7 +367,7 @@ When ALL-FRAMES is non-nil, consider every visible frame."
 
 
   ;; warn when opening files bigger than 100MB
-  (setopt large-file-warning-threshold 1000000000)
+  (setopt large-file-warning-threshold 100000000)
 
   ;; Mouse
   (setopt mouse-drag-and-drop-region t
@@ -490,7 +505,7 @@ When ALL-FRAMES is non-nil, consider every visible frame."
                   ("delta" . 120517)
                   ("epsilon" . 120518)
                   ;; ("<" . 10216)
-                  (">" . 10217)
+                  ;; (">" . 10217)
                   ;; ("[" . 10214)
                   ;; ("]" . 10215)
                   ("<<" . 10218)
@@ -541,10 +556,10 @@ When ALL-FRAMES is non-nil, consider every visible frame."
                               (?\[ . ?\])
                               ))
   ;; disable auto pairing for <  >
-  (add-function :before-until electric-pair-inhibit-predicate
-                (lambda (c) (eq c ?<   ;; >
-                           )))
-  ;; Better Electric Pair
+  ;; (add-function :before-until electric-pair-inhibit-predicate
+  ;;               (lambda (c) (eq c ?<   ;; >
+  ;;                          )))
+  ;; ;; Better Electric Pair
   (defun my/electric-pair-conservative-inhibit (char)
     (or
      ;; I find it more often preferable not to pair when the
@@ -560,7 +575,14 @@ When ALL-FRAMES is non-nil, consider every visible frame."
       (eq (char-syntax (char-before (1- (point)))) ?w)
       (eq (preceding-char) char)
       (not (eq (char-syntax (preceding-char)) ?\()))))
-  (setq electric-pair-inhibit-predicate 'my/electric-pair-conservative-inhibit)
+  ;; (setq electric-pair-inhibit-predicate 'my/electric-pair-conservative-inhibit)
+  (defun my/electric-pair-inhibit (char)
+    "Never pair `<'; otherwise use the conservative rules above."
+    (or (eq char ?<) (my/electric-pair-conservative-inhibit char)))
+  ;; (This used to be preceded by an `add-function' for `<' that this `setq'
+  ;; silently threw away.)
+  (setq electric-pair-inhibit-predicate #'my/electric-pair-inhibit)
+
   )
 
 ;;; FFAP: Find File At Point
@@ -619,12 +641,24 @@ When ALL-FRAMES is non-nil, consider every visible frame."
   (setq auto-save-list-file-prefix
         (expand-file-name "etc/autosave/" user-emacs-directory))
   (setq view-read-only t)
+  ;; Never auto-save Lisp buffers while their parens are unbalanced:
+  ;; `check-parens' (below) would otherwise fire from the idle timer and jump
+  ;; point to the error every few seconds.
+  (setq auto-save-visited-predicate
+        (lambda ()
+          (or (not (derived-mode-p 'lisp-data-mode))
+              (condition-case nil
+                  (progn (scan-sexps (point-min) (point-max)) t)
+                (scan-error nil)))))
   (auto-save-visited-mode 1)
   ;;; Check Parens in Emacs Mode Before Closing
   (defun my/maybe-check-parens ()
     "If derived-mode is Lisp data, check for parenthesis correcteness."
     (if (derived-mode-p 'lisp-data-mode) (check-parens)))
-  (add-hook 'write-file-functions #'my/maybe-check-parens)
+  ;; `before-save-hook', not `write-file-functions': a non-nil return there
+  ;; would mean "I already wrote the file".
+  ;; (add-hook 'write-file-functions #'my/maybe-check-parens)
+  (add-hook 'before-save-hook #'my/maybe-check-parens)
   )
 
 ;;; Frame
@@ -719,11 +753,10 @@ When ALL-FRAMES is non-nil, consider every visible frame."
 
 ;;; hl-line-mode
 ;; Highlight Line in a Terminal
-(use-package hl-line-mode
+(use-package hl-line
   :ensure nil
   :defer t
-  :hook ((text-mode . (lambda () (hl-line-mode 1)))
-         (prog-mode . (lambda () (hl-line-mode 1))))
+  :hook ((text-mode prog-mode) . hl-line-mode)
   ;; :custom
   ;; (hl-line-sticky-flag nil "only highlight line in active mode")
   )
@@ -774,18 +807,34 @@ When ALL-FRAMES is non-nil, consider every visible frame."
 
   :config
   ;; Modify the default ibuffer formats
-  (setq ibuffer-formats
-        '((mark modified read-only vc-status-mini " "
-                (name 18 18 :left :elide)
-                " "
-                (size 9 -1 :right)
-                " "
-                (mode 16 16 :left :elide)
-                " "
-                (vc-status 16 16 :left)
-                " "
-                filename-and-process)))
+  ;; (setq ibuffer-formats
+  ;;       '((mark modified read-only vc-status-mini " "
+  ;;               (name 18 18 :left :elide)
+  ;;               " "
+  ;;               (size 9 -1 :right)
+  ;;               " "
+  ;;               (mode 16 16 :left :elide)
+  ;;               " "
+  ;;               (vc-status 16 16 :left)
+  ;;               " "
+  ;;               filename-and-process)))
+  ;; The `vc-status-mini' / `vc-status' columns come from the `ibuffer-vc'
+  ;; package, not from ibuffer: only use them when it is available (an unknown
+  ;; column makes ibuffer fail to open).
+  (let ((vc (require 'ibuffer-vc nil t)))
+    (setq ibuffer-formats
+          `((mark modified read-only ,@(when vc '(vc-status-mini)) " "
+                  (name 18 18 :left :elide)
+                  " "
+                  (size 9 -1 :right)
+                  " "
+                  (mode 16 16 :left :elide)
+                  " "
+                  ,@(when vc '((vc-status 16 16 :left) " "))
+                  filename-and-process))))
   (setq ibuffer-save-with-custom nil)
+
+
   (setq ibuffer-default-sorting-mode 'recency)
   (setq ibuffer-eliding-string "…")
   (setq ibuffer-jump-offer-only-visible-buffers t)
@@ -897,10 +946,10 @@ When ALL-FRAMES is non-nil, consider every visible frame."
              (derived-mode . go-mode)
              (derived-mode . sql-mode)))
            ("Markdown" (or
-                        (name . "*.md$")
+                        (name . "\\.md\\'")
                         (mode . markdown-mode)))
            ("LaTeX" (or (mode . latex-mode)
-                        (name . "*.tex$")))
+                        (name . "\\.tex\\'")))
            ("IRC" (or
                    (mode . erc-mode)
                    (mode . rcirc-mode)))
@@ -966,7 +1015,6 @@ When ALL-FRAMES is non-nil, consider every visible frame."
   (setq imenu-use-markers t)
   (setq org-imenu-depth 7)
   (setq imenu-auto-rescan t)
-  (setq use-package-enable-imenu-support t)
   (setq imenu-flatten 'group)
   ;; (dolist (imenu-modes '(org-mode markdown-mode text-mode prog-mode)
   ;; 					   )
@@ -982,16 +1030,16 @@ When ALL-FRAMES is non-nil, consider every visible frame."
 ;;; `Info
 (use-package info
   :ensure nil
-  :hook (Info-Mode . my/info-buffer-setup)
+  :hook (Info-mode . my/info-buffer-setup)
   :custom
   (Info-isearch-search nil)
 
   :config
   (defun my/info-buffer-setup ()
     (hl-line-mode)
-    (when (fboundp 'visual-line-fill-column-mode)
+    (when (fboundp 'visual-fill-column-mode)
       (setq-local visual-fill-column-width 80)
-      (visual-line-fill-column-mode))
+      (visual-fill-column-mode))
     (face-remap-set-base 'default `(:height 1.0))
 
     )
@@ -1134,13 +1182,13 @@ Intended to be added to `isearch-mode-hook'."
 ;;; Man
 (use-package man
   :ensure nil
-  :hook (Man-Mode . display-line-numbers-mode)
+  :hook (Man-mode . display-line-numbers-mode)
   :defer t
   :config
   (setq Man-notify-method 'pushy)
   :custom-face
-  (Man-overstrike ((t (:inherit 'bold :foreground "orange red"))))
-  (Man-underline ((t (:inherit 'underline :foreground "forest green"))))
+  (Man-overstrike ((t (:inherit bold :foreground "orange red"))))
+  (Man-underline ((t (:inherit underline :foreground "forest green"))))
   )
 
 
@@ -1237,9 +1285,12 @@ prog modes, list continuation in Markdown, etc.)."
           (call-interactively cmd)))))
 
   (defun my/prog-outline ()
-    "Enable `outline-minor-mode' and hide sublevels in prog/text buffers."
-    (outline-minor-mode 1)
-    (outline-hide-sublevels 1))
+    "Enable `outline-minor-mode' and hide sublevels in prog/text buffers.
+Skipped in Org (a `text-mode' descendant): it has its own folding, and
+`outline-minor-mode' would shadow `org-cycle' on TAB."
+    (unless (derived-mode-p 'org-mode 'outline-mode)
+      (outline-minor-mode 1)
+      (outline-hide-sublevels 1)))
 
   (defun my/outline-hide-elisp-sublevels ()
     "Collapse all bodies in Emacs Lisp buffers, leaving only headings.
@@ -1302,7 +1353,7 @@ fully folded rather than expanded."
 ;;; Scroll
 (use-package pixel-scroll
   :ensure nil
-  :defer t
+  :hook (after-init . pixel-scroll-precision-mode)
   :config
   ;; Scroll settings
   (setopt scroll-conservatively 101
@@ -1318,7 +1369,6 @@ fully folded rather than expanded."
           hscroll-margin 2
           hscroll-step 1
           auto-window-vscroll nil)
-  (pixel-scroll-precision-mode 1)
   )
 
 ;;; Profiling
@@ -1346,9 +1396,13 @@ fully folded rather than expanded."
 (use-package proced
   :ensure nil
   :defer t
-  :bind
-  (:map applications-map
-        ("p" . proced))
+  :commands proced
+  :init
+  ;; `applications-map' lives in ef-keybindings, which loads after this file;
+  ;; a `:bind (:map ...)' on an unbound map would wait for proced to load first.
+  (with-eval-after-load 'ef-keybindings
+    (when (boundp 'applications-map)
+      (keymap-set applications-map "p" #'proced)))
   :config
   (setopt proced-enable-color-flag t)
   (setopt proced-tree-flag t)
@@ -1388,19 +1442,23 @@ fully folded rather than expanded."
         '("\\.?cache"
           "~$"
           ".cask"
-          "url"
+          "/url/"
           "COMMIT_EDITMSG\\'"
           "bookmarks"
           "\\.\\(?:gz\\|gif\\|svg\\|png\\|jpe?g\\|bmp\\|xpm\\)$"
           "\\.?ido\\.last$" "\\.revive$" "/G?TAGS$" "/.elfeed/"
           "^/tmp/" "^/var/folders/.+$" "^/ssh:" "/persp-confs/"
-          (lambda (file) (file-in-directory-p file package-user-dir))))
-  (push (expand-file-name recentf-save-file) recentf-exclude)
+          (lambda (file) (and (bound-and-true-p package-user-dir)
+                         (file-in-directory-p file package-user-dir)))
+          (lambda (file) (and (bound-and-true-p elpaca-directory)
+                         (file-in-directory-p file elpaca-directory)))))
   ;; When to cleanup recentf
   (setq recentf-auto-cleanup 'never)
   ;; (setq recentf-auto-cleanup (if (daemonp) 300))
   ;; (add-hook 'kill-emacs-hook #'my/recentf-cleanup)
   (setq recentf-save-file (concat user-emacs-directory "etc/recentf"))
+  ;; Must come *after* the save file is set (it used to exclude the old default)
+  (push (expand-file-name recentf-save-file) recentf-exclude)
   ;; Anything in runtime folders
   (add-to-list 'recentf-exclude
                (concat "^" (regexp-quote (or (getenv "XDG_RUNTIME_DIR")
@@ -1526,7 +1584,7 @@ fully folded rather than expanded."
   (setq save-place-ignore-files-regexp
         "\\(?:COMMIT_EDITMSG\\|hg-editor-[[:alnum:]]+\\.txt\\|elpa\\|svn-commit\\.tmp\\|bzr_log\\.[[:alnum:]]+\\)$")
   ;; activate it for all buffers
-  (setq-default save-place t)
+  ;; (setq-default save-place t)
   ;; Recenter view after jump
   (advice-add 'save-place-find-file-hook :after
               (lambda (&rest _)
@@ -1628,7 +1686,7 @@ fully folded rather than expanded."
 ;; (global-subword-mode t)
 (use-package subword
   :ensure nil
-  :hook ((python-mode yaml-ts-mode conf-mode
+  :hook ((python-mode python-ts-mode yaml-ts-mode conf-mode
                       java-mode java-ts-mode js-mode js-ts-mode) . subword-mode))
 
 
@@ -1693,7 +1751,7 @@ to the IFF buffer or  the files listed."
 (use-package text-mode
   :ensure nil
   :defer t
-  :mode "\\`\\(README\\|CHANGELOG\\|COPYING\\|LICENSE\\)\\'"
+  :mode "/\\(README\\|CHANGELOG\\|COPYING\\|LICENSE\\)\\'"
   :hook
   ((text-mode . turn-on-auto-fill)
    (text-mode . turn-on-visual-line-mode)
@@ -1774,6 +1832,8 @@ to the IFF buffer or  the files listed."
     "C-c b" "buffer"
     "C-c c" "consult"
     "C-c f" "file"
+    "C-c o" "org"
+    "C-c o e" "emphasis"
     "C-c t" "toggle"
     "C-x a" "avy"
     "C-x t" "tab-bar"
@@ -1790,7 +1850,7 @@ to the IFF buffer or  the files listed."
   :defer t
   :hook (
          (prog-mode . whitespace-mode)
-         (before-save . whitespace-cleanup)
+         (before-save . my/whitespace-cleanup)
          )
   :config
   (setq whitespace-action '(cleanup auto-cleanup))
@@ -1799,17 +1859,24 @@ to the IFF buffer or  the files listed."
                                       (newline-mark ?\n [?¬ ?\n])
                                       (space-mark ?\  [?·] [?.])))
   (setq whitespace-style '(empty face newline newline-mark lines-tail trailing tabs tab-mark spaces space-mark indentation missing-newline-at-eof))
-  (add-hook 'before-save-hook 'delete-trailing-whitespace)
-  ;; Remove trailing whitespace before saving, with exceptions.
-  (add-hook 'before-save-hook
-            (lambda ()
-              "Remove trailing whitespace before save, skipping message-mode and diff-mode."
-              (let ((buffer-undo-list t))
-                (unless (or (derived-mode-p 'message-mode)
-                            (derived-mode-p 'markdown-mode)
-                            (derived-mode-p 'org-mode)
-                            (derived-mode-p 'diff-mode))
-                  (delete-trailing-whitespace)))))
+  ;; (add-hook 'before-save-hook 'delete-trailing-whitespace)
+  ;; ;; Remove trailing whitespace before saving, with exceptions.
+  ;; (add-hook 'before-save-hook
+  ;;           (lambda ()
+  ;;             "Remove trailing whitespace before save, skipping message-mode and diff-mode."
+  ;;             (let ((buffer-undo-list t))
+  ;;               (unless (or (derived-mode-p 'message-mode)
+  ;;                           (derived-mode-p 'markdown-mode)
+  ;;                           (derived-mode-p 'org-mode)
+  ;;                           (derived-mode-p 'diff-mode))
+  ;;                 (delete-trailing-whitespace)))))
+  (defun my/whitespace-cleanup-maybe ()
+    "Run `whitespace-cleanup' before saving, except where trailing space matters.
+Markdown uses trailing double spaces as line breaks, patches carry meaningful
+trailing context, and mail/Org buffers are left alone.  (This replaces two
+unconditional hooks that made the old exclusion list ineffective.)"
+    (unless (derived-mode-p 'message-mode 'markdown-mode 'org-mode 'diff-mode)
+      (whitespace-cleanup)))
   )
 
 
@@ -2063,14 +2130,14 @@ to the IFF buffer or  the files listed."
 ;;; Xref
 (use-package xref
   :ensure nil
-  :init
-  ;; Use faster search tool
-  (when (executable-find "rg")
-    (setq xref-search-program 'ripgrep))
-
-  ;; Select from xref candidates in minibuffer
-  (setq xref-show-definitions-function #'xref-show-definitions-completing-read
-        xref-show-xrefs-function #'xref-show-definitions-completing-read)
+  ;; :init
+  ;; ;; Use faster search tool
+  ;; (when (executable-find "rg")
+  ;;   (setq xref-search-program 'ripgrep))
+  ;;
+  ;; ;; Select from xref candidates in minibuffer
+  ;; (setq xref-show-definitions-function #'xref-show-definitions-completing-read
+  ;;       xref-show-xrefs-function #'xref-show-definitions-completing-read)
   :custom
   (xref-show-definitions-function #'xref-show-definitions-completing-read)
   (xref-show-xrefs-function #'xref-show-definitions-buffer)
