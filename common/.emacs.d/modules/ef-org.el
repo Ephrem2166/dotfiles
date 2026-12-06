@@ -848,9 +848,6 @@
 
 
 ;;; Center Org Buffers
-(use-package visual-fill-column
-  :ensure t
-  :defer t)
 (defun my/org-mode-visual-fill ()
   "Center Org buffers in a 100-column text area (no-op if the package is missing)."
   (when (require 'visual-fill-column nil t)
@@ -926,12 +923,12 @@
 ;;              htmlize-many-files-dired
 ;;              htmlize-region))
 
-;; (with-eval-after-load 'org
-;;   (define-key org-mode-map (kbd "C-<tab>") 'yas-expand)
-;;   )
+(with-eval-after-load 'org
+  ;;   (define-key org-mode-map (kbd "C-<tab>") 'yas-expand)
 
-(when (fboundp 'yas-expand)
-  (define-key org-mode-map (kbd "C-<tab>") #'yas-expand)))
+
+  (when (fboundp 'yas-expand)
+    (define-key org-mode-map (kbd "C-<tab>") #'yas-expand)))
 ;;; Global Org keys (agenda and capture are bound in their own files)
 (keymap-global-set "C-c o s" #'org-store-link)
 
