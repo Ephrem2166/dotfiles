@@ -106,29 +106,29 @@
 
 ;;; General Settings
 ;;;; Org SRC Code Block in monospace font
-(use-package org
-  :ensure nil
-  :config
-  (defun my-adjoin-to-list-or-symbol (element list-or-symbol)
-    (let ((list (if (not (listp list-or-symbol))
-                    (list list-or-symbol)
-                  list-or-symbol)))
-      (require 'cl-lib)
-      (cl-adjoin element list)))
-
-  (eval-after-load "org"
-    '(mapc
-      (lambda (face)
-        (set-face-attribute
-         face nil
-         :inherit
-         (my-adjoin-to-list-or-symbol
-          'fixed-pitch
-          (face-attribute face :inherit))))
-      (list 'org-code 'org-block
-            ;; 'org-table 'org-block-background
-            )))
-  )
+;; (use-package org
+;;   :ensure nil
+;;   :config
+;;   (defun my-adjoin-to-list-or-symbol (element list-or-symbol)
+;;     (let ((list (if (not (listp list-or-symbol))
+;;                     (list list-or-symbol)
+;;                   list-or-symbol)))
+;;       (require 'cl-lib)
+;;       (cl-adjoin element list)))
+;;
+;;   (eval-after-load "org"
+;;     '(mapc
+;;       (lambda (face)
+;;         (set-face-attribute
+;;          face nil
+;;          :inherit
+;;          (my-adjoin-to-list-or-symbol
+;;           'fixed-pitch
+;;           (face-attribute face :inherit))))
+;;       (list 'org-code 'org-block
+;;             ;; 'org-table 'org-block-background
+;;             )))
+;;   )
 
 ;;; Org General Settings
 (use-package org
@@ -167,7 +167,8 @@
   (setq org-ellipsis "⮧")
 
   (setq org-insert-heading-respect-content t)
-  (setq org-fold-catch-invisible-edits 'show)
+  (setq org-fold-catch-invisible-edits 'show-and-error)
+  (setq org-tags-column 0)
   (setq org-M-RET-may-split-line '((default . nil)))
 
   (setq org-loop-over-headlines-in-active-region 'start-level)
@@ -195,7 +196,7 @@
 
   ;; Startup
   (setq org-startup-align-all-tables t)
-  ;; Conflicts with org-modern-indent, turn off
+  ;; Required by org-modern-indent (it hooks into `org-indent-mode')
   (setq org-startup-indented t)
   (setq org-startup-with-inline-images t)
   (setq org-startup-with-latex-preview nil)
@@ -236,10 +237,10 @@
           (?B . warning)
           (?C . success)))
   (setq org-fontify-emphasized-text t)
-  (setq org-fontify-todo-headline t)
+  (setq org-fontify-todo-headline nil)
   (setq org-fontify-done-headline t)
   (setq org-fontify-quote-and-verse-blocks t)
-  (setq org-fontify-whole-heading-line t)
+  (setq org-fontify-whole-heading-line nil)
   (setq org-fontify-whole-block-delimiter-line t)
   ;; Force source / code / table text to fixed-pitch while preserving
   ;; any existing inheritance.
@@ -315,9 +316,6 @@
   (setq org-refile-allow-creating-parent-nodes 'confirm)
   (setq org-refile-use-cache t)
   (setq org-reverse-note-order nil)
-  (setq org-fontify-done-headline nil)
-  (setq org-fontify-todo-headline nil)
-  (setq org-fontify-whole-heading-line nil)
   (setq org-enforce-todo-dependencies t)
   (setq org-enforce-todo-checkbox-dependencies t)
   )
@@ -327,10 +325,13 @@
   :ensure nil
   :config
   (setq org-todo-keywords
-        '((sequence "TODO"  "IN-PROGRESS" "|" "DONE" "CANCELED")
-          (sequence "TOREAD" "|" "READ")
-          (sequence "TOWATCH" "|" "WATCHED")
+        ;; Letters in parentheses are the fast-selection keys
+        ;; (required by `org-use-fast-todo-selection').
+        '((sequence "TODO(t)" "IN-PROGRESS(i)" "|" "DONE(d)" "CANCELED(c)")
+          (sequence "TOREAD(r)" "|" "READ(R)")
+          (sequence "TOWATCH(w)" "|" "WATCHED(W)")
           ))
+
 
   (setq org-todo-keyword-faces
         '(("TODO" . "#BF616A")        ;; Polar Night Red
@@ -342,8 +343,9 @@
           ("CANCELED" . "#BF616A")
           ("DELEGATED" . "#81A1C1")   ;; Nordic Blue
           ("REVIEW" . "#88C0D0")      ;; Light Blue
-          ("READ" . "#BF616A")
-          ("WATCH" . "#BF616A")
+          ("TOREAD" . "#BF616A")
+          ("READ" . "#A3BE8C")
+          ("TOWATCH" . "#BF616A")
           ("WATCHED" . "#A3BE8C")        ;; Nordic Green
           ("BLOCKED" . "#5E81AC"))
         )   ;; Deep Blue
@@ -376,7 +378,7 @@
   (tempo-define-template "org-title-block"
                          '("#+title: " (p) n
                            "#+author: Ephrem G." n
-                           (concat "#+date: " (format-time-string "%B %e, %Y")) n %))
+                           (concat "#+date: " (format-time-string "%B %-d, %Y")) n %))
   (add-to-list 'org-tempo-tags '("<n" . tempo-template-org-title-block))
   (tempo-define-template "org-title-options-block"
                          '("#+title: " (p) n
@@ -388,11 +390,20 @@
   (add-to-list 'org-tempo-tags '("<no" . tempo-template-org-title-options-block))
   (add-to-list 'org-tempo-tags '("<N" . tempo-template-org-title-options-block))
   ;; To fix electric-mode inhibiting tempo
-  (add-hook 'org-mode-hook (lambda ()
-                             (setq-local electric-pair-inhibit-predicate
-                                         `(lambda (c)
-                                            (if (char-equal c ?<) t (,electric-pair-inhibit-predicate c))))))
-  )
+  ;; (add-hook 'org-mode-hook (lambda ()
+  ;;                            (setq-local electric-pair-inhibit-predicate
+  ;;                                        `(lambda (c)
+  ;;                                           (if (char-equal c ?<) t (,electric-pair-inhibit-predicate c))))))
+
+  ;; )
+  ;; To fix electric-pair inhibiting tempo's "<" completion
+  (defun ef/org-electric-pair-inhibit (char)
+    "Never auto-pair `<' in Org; otherwise defer to the default predicate."
+    (or (eq char ?<) (electric-pair-default-inhibit char)))
+  (add-hook 'org-mode-hook
+            (lambda ()
+              (setq-local electric-pair-inhibit-predicate #'ef/org-electric-pair-inhibit))))
+
 
 ;;; Pretty Symbol List
 (defconst ef/org-prettify-alist
@@ -417,12 +428,14 @@
                                         ; Agenda tags 
     (":@projects:"  . ?☕)
     (":work:"       . ?🚀)
+    (":WORK:"       . ?🚀)
     (":@inbox:"     . ?✉)
     (":goal:"       . ?🎯)
     (":task:"       . ?📋)
     (":@thesis:"    . ?📝)
     (":thesis:"     . ?📝)
     (":emacs:"      . ?)
+    (":EMACS:"      . ?)
     (":learn:"      . ?🌱)
     (":code:"       . ?💻)
     (":fix:"        . ?🛠)
@@ -430,6 +443,7 @@
     (":read:"       . ?📚)
                                         ; Drawers
     (":properties:" . ?)
+    (":PROPERTIES:" . ?)
                                         ; Agenda scheduling
     ("#+STARTUP:" . "")
     ("#+TITLE: " . "")
@@ -444,17 +458,16 @@
     (":Effort:" . "")
     ("SCHEDULED:" . "")
     ("DEADLINE:" . "")
-    ("SCHEDULED:"   . ?🕘)
-    ("DEADLINE:"    . ?⏰)	) )
+    ) )
 
-(defun ef/org-apply-prettify ()
-  "Install `ef/org-prettify-alist' locally and enable prettify."
-  (setq-local prettify-symbols-alist ef/org-prettify-alist)
-  (push '("[ ]" . "☐") prettify-symbols-alist)
-  (push '("[X]" . "☑") prettify-symbols-alist)
-  (push '("[-]" . "❍") prettify-symbols-alist)
-  (setq-local prettify-symbols-unprettify-at-point 'right-edge)
-  (prettify-symbols-mode 1))
+  (defun ef/org-apply-prettify ()
+    "Install `ef/org-prettify-alist' locally and enable prettify."
+    (setq-local prettify-symbols-alist ef/org-prettify-alist)
+    (push '("[ ]" . "☐") prettify-symbols-alist)
+    (push '("[X]" . "☑") prettify-symbols-alist)
+    (push '("[-]" . "❍") prettify-symbols-alist)
+    (setq-local prettify-symbols-unprettify-at-point 'right-edge)
+    (prettify-symbols-mode 1))
 (add-hook 'org-mode-hook #'ef/org-apply-prettify)
 
 ;; Strikethrough
@@ -475,6 +488,7 @@
   :ensure nil
   :config
   (setq org-archive-location (concat (expand-file-name "archive/%s_archive::" ef/org-directory)))
+  (make-directory (expand-file-name "archive/" ef/org-directory) t)
   :custom
   (org-archive-subtree-save-file-p 'from-org)
   (org-archive-subtree-add-inherited-tags t))
@@ -491,8 +505,10 @@
    '(org-level-3 ((t (:inherit outline-3 :height 1.5))))
    '(org-level-4 ((t (:inherit outline-4 :height 1.4))))
    '(org-level-5 ((t (:inherit outline-5 :height 1.3))))
-   '(org-level-6 ((t (:inherit outline-5 :height 1.2))))
-   '(org-level-7 ((t (:inherit outline-5 :height 1.1)))))
+   '(org-level-6 ((t (:inherit outline-6 :height 1.2))))
+   '(org-level-7 ((t (:inherit outline-7 :height 1.1))))
+   '(org-level-8 ((t (:inherit outline-8 :height 1.0))))
+   )
   )
 
 ;;; Org Attach
@@ -519,18 +535,20 @@
   (setq org-emphasis-alist '(("*" (bold :foreground "#BF616a"))
                              ("/" (italic :foreground "#8aadf4"))
                              ("_" underline)
-                             ("=" (:foreground "#a3be8c" :family "Berkeley Nerd Font"))
-                             ("~" (:foreground "#d08770" :family "Berkeley Nerd Font"))
+                             ("+" (:strike-through t))
+                             ("=" (:foreground "#a3be8c" :family "Berkeley Nerd Font") verbatim)
+                             ("~" (:foreground "#d08770" :family "Berkeley Nerd Font") verbatim)
                              )))
 
 (use-package org
   :ensure nil
   :bind (:map org-mode-map
-              ("C-c b" . (lambda () (interactive) (org-emphasize ?*)))    ; bold
-              ("C-c i" . (lambda () (interactive) (org-emphasize ?/)))    ; italic
-              ("C-c s" . (lambda () (interactive) (org-emphasize ?+)))    ; strike
-              ("C-c v" . (lambda () (interactive) (org-emphasize ?=)))    ; verbatim
-              ("C-c c" . (lambda () (interactive) (org-emphasize ?~)))))  ; code
+              ("C-c o e b" . (lambda () (interactive) (org-emphasize ?*)))    ; bold
+              ("C-c o e i" . (lambda () (interactive) (org-emphasize ?/)))    ; italic
+              ("C-c o e s" . (lambda () (interactive) (org-emphasize ?+)))    ; strike
+              ("C-c o e v" . (lambda () (interactive) (org-emphasize ?=)))    ; verbatim
+              ("C-c o e c" . (lambda () (interactive) (org-emphasize ?~)))))  ; code
+
 
 ;;; Org SRC Blocks
 (use-package org
@@ -539,8 +557,8 @@
   (setq org-src-block-faces nil)
   (setq org-inline-src-prettify-results '("⟨" . "⟩"))
   (setq org-src-window-setup 'current-window)
-  (setq org-src-fontify-natively nil)
-  (setq org-src-tab-acts-natively nil)
+  (setq org-src-fontify-natively t)
+  (setq org-src-tab-acts-natively t)
   (setq org-src-preserve-indentation nil)
   (setq org-edit-src-persistent-message nil)
   (setq org-edit-src-turn-on-auto-save nil)
@@ -575,7 +593,8 @@
      ("CLASS"    . ?c)
      ("IDEA"     . ?i)
      ("LINUX"    . ?l)
-     ("FLAGGED"  . ?!)))       ; was ?? — avoids help ambiguity
+     ("FLAGGED"  . ?!)         ; was ?? — avoids help ambiguity
+     ("TOC"      . ?T)))       ; used by toc-org
   (org-tag-persistent-alist
    '(("WAITING" . ?w)
      ("HOLD"    . ?h)
@@ -592,14 +611,12 @@
   :after org
   :custom
   (org-clone-delete-id t)
-  (org-id-method 'ts)
-  (org-id-link-to-org-use-id 'use-existing))
+  (org-id-method 'ts))
 
 
 ;;; Org Links
 (use-package org
   :ensure nil
-  :after org
   :config
   (setq org-link-abbrev-alist
         '(("github"      . "https://github.com/%s")
@@ -618,7 +635,7 @@
    'org-babel-load-languages
    '((emacs-lisp . t)
      (python . t)
-     ;; (shell . t)
+     (shell . t)
      ;; (mermaid . t)
      (org . t)
      (plantuml . t)
@@ -769,7 +786,12 @@
                                :strike-through t))))
    '(org-headline-done
      ((((class color) (min-colors 16) (background dark))
-       (:foreground "LightSalmon" :strike-through t))))))
+       (:foreground "LightSalmon" :strike-through t))
+      (((class color) (min-colors 16) (background light))
+       (:foreground "RosyBrown" :strike-through t))))))
+
+
+
 
 ;; Remove hooks
 ;; For better tables
@@ -826,81 +848,55 @@
 
 
 ;;; Center Org Buffers
-
-
+(use-package visual-fill-column
+  :ensure t
+  :defer t)
 (defun my/org-mode-visual-fill ()
-  (setq visual-fill-column-width 100
-        visual-fill-column-center-text t)
-  (visual-fill-column-mode 1))
-
+  "Center Org buffers in a 100-column text area (no-op if the package is missing)."
+  (when (require 'visual-fill-column nil t)
+    (setq-local visual-fill-column-width 100
+                visual-fill-column-center-text t)
+    (visual-fill-column-mode 1)))
 (add-hook 'org-mode-hook #'my/org-mode-visual-fill)
+
+
+;;; Org Timestamps
+(use-package org
+  :ensure nil
+  :config
+  (setq org-time-stamp-formats
+        '("%Y-%m-%d %a" . "%Y-%m-%d %a %H:%M"))
+  (setq org-display-custom-times t)
+  ;; Custom formats MUST keep the surrounding <> -- Org strips the first and
+  ;; last character to build the [inactive] variant.
+  (setq org-time-stamp-custom-formats
+        '("<%a, %b %-d>" . "<%a, %b %-d (%-H:%M)>")))
 
 
 ;;;;;;;;;;;;;;;;;;;;
 ;; ;;; Org Export ;;
 ;;;;;;;;;;;;;;;;;;;;
-
-;;; Outline number overlays
-;;;###autoload
-;; (defun unpackaged/org-outline-numbers (&optional remove-p)
-;;   "Add outline number overlays to the current buffer.
-;; When REMOVE-P is non-nil (interactively, with prefix), remove
-;; them.  Overlays are not automatically updated when the outline
-;; structure changes."
-;;   ;; NOTE: This does not necessarily play nicely with org-indent-mode
-;;   ;; or org-bullets, but it probably wouldn't be too hard to fix that.
-;;   (interactive (list current-prefix-arg))
-;;   (cl-labels ((heading-number ()
-;; 				(or (when-let ((num (previous-sibling-number)))
-;; 					  (1+ num))
-;; 					1))
-;; 			  (previous-sibling-number ()
-;; 				(save-excursion
-;; 				  (let ((pos (point)))
-;; 					(org-backward-heading-same-level 1)
-;; 					(when (/= pos (point))
-;; 					  (heading-number)))))
-;; 			  (number-list ()
-;; 				(let ((ancestor-numbers (save-excursion
-;; 										  (cl-loop while (org-up-heading-safe)
-;; 												   collect (heading-number)))))
-;; 				  (nreverse (cons (heading-number) ancestor-numbers))))
-;; 			  (add-overlay ()
-;; 				(let* ((ov-length (org-current-level))
-;; 					   (ov (make-overlay (point) (+ (point) ov-length)))
-;; 					   (ov-string (concat (mapconcat #'number-to-string (number-list) ".")
-;; 										  ".")))
-;; 				  (overlay-put ov 'org-outline-numbers t)
-;; 				  (overlay-put ov 'display ov-string))))
-;; 	(remove-overlays nil nil 'org-outline-numbers t)
-;; 	(unless remove-p
-;; 	  (org-with-wide-buffer
-;; 	   (goto-char (point-min))
-;; 	   (when (org-before-first-heading-p)
-;; 		 (outline-next-heading))
-;; 	   (cl-loop do (add-overlay)
-;; 				while (outline-next-heading))))))
-
 ;;; Org OX
 (use-package ox
   :ensure nil
+  :after org
   :init
   (setq org-export-backends '(html latex odt icalendar texinfo md ascii))
   :config
   (setq org-export-with-broken-links t)
   (setq org-export-default-language "en")
-  (setq org-export-coding-system "utf-8")
+  (setq org-export-coding-system 'utf-8)
   (setq org-export-with-tags t)
   (setq org-export-with-smart-quotes t)
   (setq org-export-with-sub-superscripts '{})
   (setq org-export-async-debug t)
   (setq org-export-with-section-numbers nil)
-  (setq org-time-stamp-formats
-        '("%Y-%m-%d %a" . "%Y-%m-%d %a %H:%M"))
-  (setq org-display-custom-times t)
-  (setq org-time-stamp-custom-formats
-        '("%a, %b %-d" . "%a, %b %-d (%-H:%M%p)"))
-  (setq org-image-actual-width 700)
+  ;; (setq org-time-stamp-formats
+  ;;       '("%Y-%m-%d %a" . "%Y-%m-%d %a %H:%M"))
+  ;; (setq org-display-custom-times t)
+  ;; (setq org-time-stamp-custom-formats
+  ;;       '("%a, %b %-d" . "%a, %b %-d (%-H:%M%p)"))
+  ;; (setq org-image-actual-width 700)
   (setq org-export-in-background nil)
 
   (setq org-export-with-toc t)
@@ -930,9 +926,14 @@
 ;;              htmlize-many-files-dired
 ;;              htmlize-region))
 
-(with-eval-after-load 'org
-  (define-key org-mode-map (kbd "C-<tab>") 'yas-expand)
-  )
+;; (with-eval-after-load 'org
+;;   (define-key org-mode-map (kbd "C-<tab>") 'yas-expand)
+;;   )
+
+(when (fboundp 'yas-expand)
+  (define-key org-mode-map (kbd "C-<tab>") #'yas-expand)))
+;;; Global Org keys (agenda and capture are bound in their own files)
+(keymap-global-set "C-c o s" #'org-store-link)
 
 
 (provide 'ef-org)
