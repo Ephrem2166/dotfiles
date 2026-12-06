@@ -9,6 +9,11 @@
 (defconst ef/capture-dir (expand-file-name "capture/" ef/org-directory))
 (make-directory ef/capture-dir t)
 
+(defun ef/capture-file (name)
+  "Return the absolute path of NAME inside `ef/capture-dir`"
+  (expand-file-name name ef/capture-dir)
+  )
+
 (use-package org-capture
   :ensure nil
   :bind ("C-c C-c" . org-capture)
@@ -16,7 +21,7 @@
   ;; Default `org-capture-templates' key to use.
   (setq org-protocol-default-template-key "l")
   (setq org-capture-use-agenda-date t)
-
+  (setq org-default-notes-file (ef/capture-file "notes.org"))
 
 
   ;; (setq org-capture-templates
@@ -67,70 +72,70 @@
   ;; 		  ("g" "Get list"  checkitem (file+headline ,(expand-file-name "lists.org" ef/capture-dir) "Get List"))
   ;; 		  )
   ;; 		)
-  (setq org-capture-templates
-		'(;; ── Tasks ───────────────────────────────────────────────────────
-		  ("t" "Task" entry
-		   (file+headline "~/Org/capture/tasks.org" "My tasks")
-		   "* TODO %^{Task} %^g\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%?"
-		   :empty-lines 1)
-
-		  ;; ── Appointments ────────────────────────────────────────────────
-		  ("a" "Appointment" entry
-		   (file+headline "~/Org/capture/appt.org" "Appointment")
-		   "* TODO %^{Appointment} %^g\nSCHEDULED: %^T\n%i"
-		   :empty-lines 1)
-
-		  ;; ── Links ───────────────────────────────────────────────────────
-		  ("l" "Link" entry
-		   (file+headline "~/Org/capture/links.org" "Links")
-		   "* TOREAD %^{Title} %^g\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%^{URL}"
-		   :empty-lines 1)
-
-		  ;; ── Notes ───────────────────────────────────────────────────────
-		  ("n" "Note" entry
-		   (file+headline "~/Org/capture/notes.org" "Notes")
-		   "* %^{Title} %^g\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%?"
-		   :empty-lines 1)
-
-		  ;; ── Today ───────────────────────────────────────────────────────
-		  ("." "Today task" entry
-		   (file+headline "~/Org/capture/today.org" "Today's Tasks")
-		   "* TODO %^{Task}\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%?"
-		   :empty-lines 1)
-
-		  ;; ── Journal ─────────────────────────────────────────────────────
-		  ("j" "Journal" entry
-		   (file+olp+datetree "~/Org/capture/journal.org" "Journal")
-		   "* %^{Title}\n:PROPERTIES:\n:CREATED: %U\n:CUSTOM_ID: h:%(format-time-string \"%Y%m%dT%H%M%S\")\n:END:\n%i%?"
-		   :empty-lines-after 1)
-
-		  ;; ── Inbox (unprocessed) ────────────────────────────────────────
-		  ("u" "Unprocessed" entry
-		   (file+headline "~/Org/capture/unprocessed.org" "Unprocessed")
-		   "* %^{Title}\n:PROPERTIES:\n:CAPTURED: %U\n:CUSTOM_ID: h:%(format-time-string \"%Y%m%dT%H%M%S\")\n:END:\n%i\n%?"
-		   :empty-lines 1)
-
-		  ;; ── Code snippets ───────────────────────────────────────────────
-		  ("c" "Code snippet" entry
-		   (file+headline "~/Org/capture/codes.org" "Snippets")
-		   "* %^{Title}\t%^g\n#+BEGIN_SRC %^{Language||emacs-lisp|python|sh|js|css|html|json|yaml|toml|sql}\n%?\n#+END_SRC"
-		   :empty-lines 1)
-
-		  ;; ── Lists (checkitems) ─────────────────────────────────────────
-		  ("i" "Item"     checkitem
-		   (file+headline "~/Org/capture/lists.org" "Inbox")
-		   :prepend t)
-
-		  ("w" "Movie"    checkitem
-		   (file+headline "~/Org/capture/lists.org" "Watchlist")
-		   )
-
-		  ("r" "Read"     checkitem
-		   (file+headline "~/Org/capture/lists.org" "Reading List"))
-
-		  ("g" "Get list" checkitem
-		   (file+headline "~/Org/capture/lists.org" "Get List")
-		   )))
+  ;; (setq org-capture-templates
+  ;;       '(;; ── Tasks ───────────────────────────────────────────────────────
+  ;;         ("t" "Task" entry
+  ;;          (file+headline "~/Org/capture/tasks.org" "My tasks")
+  ;;          "* TODO %^{Task} %^g\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%?"
+  ;;          :empty-lines 1)
+  ;;
+  ;;         ;; ── Appointments ────────────────────────────────────────────────
+  ;;         ("a" "Appointment" entry
+  ;;          (file+headline "~/Org/capture/appt.org" "Appointment")
+  ;;          "* TODO %^{Appointment} %^g\nSCHEDULED: %^T\n%i"
+  ;;          :empty-lines 1)
+  ;;
+  ;;         ;; ── Links ───────────────────────────────────────────────────────
+  ;;         ("l" "Link" entry
+  ;;          (file+headline "~/Org/capture/links.org" "Links")
+  ;;          "* TOREAD %^{Title} %^g\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%^{URL}"
+  ;;          :empty-lines 1)
+  ;;
+  ;;         ;; ── Notes ───────────────────────────────────────────────────────
+  ;;         ("n" "Note" entry
+  ;;          (file+headline "~/Org/capture/notes.org" "Notes")
+  ;;          "* %^{Title} %^g\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%?"
+  ;;          :empty-lines 1)
+  ;;
+  ;;         ;; ── Today ───────────────────────────────────────────────────────
+  ;;         ("." "Today task" entry
+  ;;          (file+headline "~/Org/capture/today.org" "Today's Tasks")
+  ;;          "* TODO %^{Task}\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%?"
+  ;;          :empty-lines 1)
+  ;;
+  ;;         ;; ── Journal ─────────────────────────────────────────────────────
+  ;;         ("j" "Journal" entry
+  ;;          (file+olp+datetree "~/Org/capture/journal.org" "Journal")
+  ;;          "* %^{Title}\n:PROPERTIES:\n:CREATED: %U\n:CUSTOM_ID: h:%(format-time-string \"%Y%m%dT%H%M%S\")\n:END:\n%i%?"
+  ;;          :empty-lines-after 1)
+  ;;
+  ;;         ;; ── Inbox (unprocessed) ────────────────────────────────────────
+  ;;         ("u" "Unprocessed" entry
+  ;;          (file+headline "~/Org/capture/unprocessed.org" "Unprocessed")
+  ;;          "* %^{Title}\n:PROPERTIES:\n:CAPTURED: %U\n:CUSTOM_ID: h:%(format-time-string \"%Y%m%dT%H%M%S\")\n:END:\n%i\n%?"
+  ;;          :empty-lines 1)
+  ;;
+  ;;         ;; ── Code snippets ───────────────────────────────────────────────
+  ;;         ("c" "Code snippet" entry
+  ;;          (file+headline "~/Org/capture/codes.org" "Snippets")
+  ;;          "* %^{Title}\t%^g\n#+BEGIN_SRC %^{Language||emacs-lisp|python|sh|js|css|html|json|yaml|toml|sql}\n%?\n#+END_SRC"
+  ;;          :empty-lines 1)
+  ;;
+  ;;         ;; ── Lists (checkitems) ─────────────────────────────────────────
+  ;;         ("i" "Item"     checkitem
+  ;;          (file+headline "~/Org/capture/lists.org" "Inbox")
+  ;;          :prepend t)
+  ;;
+  ;;         ("w" "Movie"    checkitem
+  ;;          (file+headline "~/Org/capture/lists.org" "Watchlist")
+  ;;          )
+  ;;
+  ;;         ("r" "Read"     checkitem
+  ;;          (file+headline "~/Org/capture/lists.org" "Reading List"))
+  ;;
+  ;;         ("g" "Get list" checkitem
+  ;;          (file+headline "~/Org/capture/lists.org" "Get List")
+  ;;          )))
 
 
 
@@ -254,12 +259,78 @@
   ;;   (add-to-list 'org-capture-templates
   ;; 			   '("g" "Get List" checkitem
   ;; 				 (file+headline "~/Org/Capture/lists.org" "Get List")))
+  (setq org-capture-templates
+        `(;; ── Tasks ───────────────────────────────────────────────────────
+          ("t" "Task" entry
+           (file+headline ,(ef/capture-file "tasks.org") "My tasks")
+           "* TODO %^{Task} %^g\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%?"
+           :empty-lines 1)
+
+          ;; ── Appointments ────────────────────────────────────────────────
+          ("a" "Appointment" entry
+           (file+headline ,(ef/capture-file "appt.org") "Appointment")
+           "* TODO %^{Appointment} %^g\nSCHEDULED: %^T\n%i"
+           :empty-lines 1)
+
+          ;; ── Links ───────────────────────────────────────────────────────
+          ("l" "Link" entry
+           (file+headline ,(ef/capture-file "links.org") "Links")
+           "* TOREAD %^{Title} %^g\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%^{URL}"
+           :empty-lines 1)
+
+          ;; ── Notes ───────────────────────────────────────────────────────
+          ("n" "Note" entry
+           (file+headline ,(ef/capture-file "notes.org") "Notes")
+           "* %^{Title} %^g\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%?"
+           :empty-lines 1)
+
+          ;; ── Today ───────────────────────────────────────────────────────
+          ("." "Today task" entry
+           (file+headline ,(ef/capture-file "today.org") "Today's Tasks")
+           "* TODO %^{Task}\n:PROPERTIES:\n:CREATED: %U\n:END:\n\n%?"
+           :empty-lines 1)
+
+          ;; ── Journal ─────────────────────────────────────────────────────
+          ("j" "Journal" entry
+           (file+olp+datetree ,(ef/capture-file "journal.org") "Journal")
+           "* %^{Title}\n:PROPERTIES:\n:CREATED: %U\n:CUSTOM_ID: h:%(format-time-string \"%Y%m%dT%H%M%S\")\n:END:\n%i%?"
+           :empty-lines-after 1)
+
+          ;; ── Inbox (unprocessed) ────────────────────────────────────────
+          ("u" "Unprocessed" entry
+           (file+headline ,(ef/capture-file "unprocessed.org") "Unprocessed")
+           "* %^{Title}\n:PROPERTIES:\n:CAPTURED: %U\n:CUSTOM_ID: h:%(format-time-string \"%Y%m%dT%H%M%S\")\n:END:\n%i\n%?"
+           :empty-lines 1)
+
+          ;; ── Code snippets ───────────────────────────────────────────────
+          ("c" "Code snippet" entry
+           (file+headline ,(ef/capture-file "codes.org") "Snippets")
+           "* %^{Title}\t%^g\n#+BEGIN_SRC %^{Language||emacs-lisp|python|sh|js|css|html|json|yaml|toml|sql}\n%?\n#+END_SRC"
+           :empty-lines 1)
+
+          ;; ── Lists (checkitems) ─────────────────────────────────────────
+          ("i" "Item" checkitem
+           (file+headline ,(ef/capture-file "lists.org") "Inbox")
+           "- [ ] %?"
+           :prepend t)
+
+          ("w" "Movie" checkitem
+           (file+headline ,(ef/capture-file "lists.org") "Watchlist")
+           "- [ ] %?")
+
+          ("r" "Read" checkitem
+           (file+headline ,(ef/capture-file "lists.org") "Reading List")
+           "- [ ] %?")
+
+          ("g" "Get list" checkitem
+           (file+headline ,(ef/capture-file "lists.org") "Get List")
+           "- [ ] %?")))
 
   :config
   (add-hook 'org-capture-after-finalize-hook
-			(lambda ()
-			  (when (derived-mode-p 'org-agenda-mode)
-				(org-agenda-redo))))
+            (lambda ()
+              (when (derived-mode-p 'org-agenda-mode)
+                (org-agenda-redo))))
 
   )
 

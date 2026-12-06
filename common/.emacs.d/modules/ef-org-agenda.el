@@ -7,20 +7,26 @@
 ;;; Variables
 (defconst ef/agenda-files
   (list (expand-file-name "capture/appt.org"    ef/org-directory)
-		(expand-file-name "capture/links.org"   ef/org-directory)
-		(expand-file-name "capture/today.org"   ef/org-directory)
-		(expand-file-name "capture/tasks.org"   ef/org-directory)
-		(expand-file-name "capture/notes.org"   ef/org-directory)
-		(expand-file-name "capture/journal.org" ef/org-directory)))
+        (expand-file-name "capture/links.org"   ef/org-directory)
+        (expand-file-name "capture/today.org"   ef/org-directory)
+        (expand-file-name "capture/tasks.org"   ef/org-directory)
+        (expand-file-name "capture/notes.org"   ef/org-directory)
+        (expand-file-name "capture/journal.org" ef/org-directory)))
+;; Make sure every agenda file exists so `org-agenda' never prompts about
+;; "non-existent agenda file" before the first capture.
+(dolist (f ef/agenda-files)
+  (unless (file-exists-p f)
+    (make-directory (file-name-directory f) t)
+    (write-region "" nil f nil 'silent)))
+
 ;;; Org Agenda
 (use-package org-agenda
   :ensure nil
-  :after org
-  :bind ("C-c C-a" . org-agenda)
+  :bind ("C-c o a" . org-agenda)
   :custom
   (org-agenda-files ef/agenda-files)
-  (setopt org-deadline-warning-days 3)
-  (setopt org-agenda-inhibit-startup t)
+  (org-deadline-warning-days 3)
+  (org-agenda-inhibit-startup t)
   ;; (setopt org-agenda-files (list org-directory))
 
   ;; (setopt org-agenda-files (list my-org-todos))
@@ -31,117 +37,114 @@
   ;; "~/Documents/Notes/Org Notes/Agenda/journal.org"
   ;; "~/Documents/Notes/Org Notes/Agenda/notes.org"
   ;; ))
-  (setopt org-agenda-remove-tags t)
-  (setopt org-agenda-restore-windows-after-quit t)
-  (setopt org-agenda-skip-deadline-if-done t)
-  (setopt org-agenda-skip-scheduled-if-done t)
-  (setopt org-agenda-skip-timestamp-if-done t)
-  (setopt org-agenda-sorting-strategy
-		  '((agenda time-up deadline-up scheduled-up todo-state-up priority-down)
-			(todo todo-state-up priority-down deadline-up)
-			(tags todo-state-up priority-down deadline-up)
-			(search todo-state-up priority-down deadline-up)))
-  (setopt org-agenda-tags-todo-honor-ignore-options t)
+  (org-agenda-remove-tags t)
+  (org-agenda-restore-windows-after-quit t)
+  (org-agenda-skip-deadline-if-done t)
+  (org-agenda-skip-scheduled-if-done t)
+  (org-agenda-skip-timestamp-if-done t)
+  (org-agenda-sorting-strategy
+   '((agenda time-up deadline-up scheduled-up todo-state-up priority-down)
+     (todo todo-state-up priority-down deadline-up)
+     (tags todo-state-up priority-down deadline-up)
+     (search todo-state-up priority-down deadline-up)))
+  (org-agenda-tags-todo-honor-ignore-options t)
   ;; (setopt org-agenda-use-tag-inheritance nil)
-  (setopt org-agenda-window-frame-fractions '(0.0 . 0.5))
+  (org-agenda-window-frame-fractions '(0.0 . 0.5))
   ;; From protesilaos
-  (setopt org-agenda-span 'week)
-  (setopt org-agenda-start-on-weekday 1)
-  (setopt org-agenda-confirm-kill t)
-  (setopt org-agenda-show-all-dates t)
-  (setopt org-agenda-show-outline-path nil)
-  (setopt org-agenda-window-setup 'current-window)
-  (setopt org-agenda-skip-comment-trees t)
-  (setopt org-agenda-menu-show-matcher t)
-  (setopt org-agenda-menu-two-columns nil)
-  (setopt org-agenda-sticky nil)
-  (setopt org-agenda-custom-commands-contexts nil)
-  (setopt org-agenda-max-entries nil)
-  (setopt org-agenda-max-todos nil)
-  (setopt org-agenda-max-tags nil)
-  (setopt org-agenda-max-effort nil)
-  (setopt org-agenda-prefix-format
-		  '((agenda . " %i %-12:c%?-12t%s")
-			(todo . " %i %-12:c")
-			(tags . " %i %-12:c")
-			(search . " %i %-12:c")))
-  (setopt org-agenda-breadcrumbs-separator "->")
-  (setopt org-agenda-todo-keyword-format "%-1s")
-  (setopt org-agenda-fontify-priorities 'cookies)
-  (setopt org-agenda-category-icon-alist nil)
-  (setopt org-agenda-remove-times-when-in-prefix nil)
-  (setopt org-agenda-remove-timeranges-from-blocks nil)
-  (setopt org-agenda-compact-blocks nil)
-  (setopt org-agenda-block-separator ?-)
+  (org-agenda-span 'week)
+  (org-agenda-start-on-weekday 1)
+  (org-agenda-confirm-kill t)
+  (org-agenda-show-all-dates t)
+  (org-agenda-show-outline-path nil)
+  (org-agenda-window-setup 'current-window)
+  (org-agenda-skip-comment-trees t)
+  (org-agenda-menu-show-matcher t)
+  (org-agenda-menu-two-columns nil)
+  (org-agenda-sticky nil)
+  (org-agenda-custom-commands-contexts nil)
+  (org-agenda-max-entries nil)
+  (org-agenda-max-todos nil)
+  (org-agenda-max-tags nil)
+  (org-agenda-max-effort nil)
+  (org-agenda-prefix-format
+   '((agenda . " %i %-12:c%?-12t%s")
+     (todo . " %i %-12:c")
+     (tags . " %i %-12:c")
+     (search . " %i %-12:c")))
+  (org-agenda-breadcrumbs-separator "->")
+  (org-agenda-todo-keyword-format "%-1s")
+  (org-agenda-fontify-priorities 'cookies)
+  (org-agenda-category-icon-alist nil)
+  (org-agenda-remove-times-when-in-prefix nil)
+  (org-agenda-remove-timeranges-from-blocks nil)
+  (org-agenda-compact-blocks nil)
+  (org-agenda-block-separator ?-)
   ;; Agenda marks
-  (setopt org-agenda-bulk-mark-char "#")
-  (setopt org-agenda-persistent-marks nil)
+  (org-agenda-bulk-mark-char "#")
+  (org-agenda-persistent-marks nil)
 
   ;; Agenda follow mode
-  (setopt org-agenda-start-with-follow-mode nil)
-  (setopt org-agenda-follow-indirect t)
+  (org-agenda-start-with-follow-mode nil)
+  (org-agenda-follow-indirect t)
 
   ;; Deadline and Schedule Timestamps
-  (setopt org-agenda-include-deadlines t)
-  (setopt org-agenda-skip-scheduled-if-deadline-is-shown t)
-  (setopt org-agenda-skip-timestamp-if-deadline-is-shown t)
-  (setopt org-agenda-skip-deadline-prewarning-if-scheduled 1)
-  (setopt org-agenda-skip-scheduled-delay-if-deadline nil)
-  (setopt org-agenda-skip-additional-timestamps-same-entry nil)
-  (setopt org-agenda-search-headline-for-time nil)
-  (setopt org-scheduled-past-days 30)
-  (setopt org-deadline-past-days 30)
-  (setopt org-agenda-move-date-from-past-immediately-to-today t)
-  (setopt org-agenda-show-future-repeats t)
-  (setopt org-agenda-prefer-last-repeat nil)
-  (setopt org-agenda-timerange-leaders
-		  '("" "(%d/%d): "))
-  (setopt org-agenda-scheduled-leaders
-		  '("Scheduled: " "Sched.%2dx: "))
-  (setopt org-agenda-inactive-leader "[")
-  (setopt org-agenda-deadline-leaders
-		  '("Deadline:  " "In %3d d.: " "%2d d. ago: "))
+  (org-agenda-include-deadlines t)
+  (org-agenda-skip-scheduled-if-deadline-is-shown 'not-today)
+  (org-agenda-skip-timestamp-if-deadline-is-shown t)
+  (org-agenda-skip-deadline-prewarning-if-scheduled 1)
+  (org-agenda-skip-scheduled-delay-if-deadline nil)
+  (org-agenda-skip-additional-timestamps-same-entry nil)
+  (org-agenda-search-headline-for-time nil)
+  (org-scheduled-past-days 30)
+  (org-deadline-past-days 30)
+  (org-agenda-move-date-from-past-immediately-to-today t)
+  (org-agenda-show-future-repeats t)
+  (org-agenda-prefer-last-repeat nil)
+  (org-agenda-timerange-leaders
+   '("" "(%d/%d): "))
+  (org-agenda-scheduled-leaders
+   '("Scheduled: " "Sched.%2dx: "))
+  (org-agenda-inactive-leader "[")
+  (org-agenda-deadline-leaders
+   '("Deadline:  " "In %3d d.: " "%2d d. ago: "))
 
   ;; Time Grid
-  (setopt org-agenda-time-leading-zero t)
-  (setopt org-agenda-timegrid-use-ampm nil)
-  (setopt org-agenda-use-time-grid t)
-  (setopt org-agenda-show-current-time-in-grid t)
+  (org-agenda-time-leading-zero t)
+  (org-agenda-timegrid-use-ampm nil)
+  (org-agenda-use-time-grid t)
+  (org-agenda-show-current-time-in-grid t)
   ;; (setopt org-agenda-current-time-string (concat "Now " (make-string 70 ?.)))
-  (setopt org-agenda-time-grid
-		  '((daily today require-timed)
-			( 0500 0600 0700 0800 0900 1000
-			  1100 1200 1300 1400 1500 1600
-			  1700 1800 1900 2000 2100 2200)
-			"" ""))
-  (setopt org-agenda-default-appointment-duration nil)
+  (org-agenda-time-grid
+   '((daily today require-timed)
+     ( 0500 0600 0700 0800 0900 1000
+       1100 1200 1300 1400 1500 1600
+       1700 1800 1900 2000 2100 2200)
+     "" ""))
+  (org-agenda-default-appointment-duration nil)
 
   ;; Agenda global to-do list
-  (setopt org-agenda-todo-ignore-with-date t)
+  (org-agenda-todo-ignore-with-date t)
   ;; (setopt org-agenda-todo-ignore-timestamp t)
-  (setopt org-agenda-todo-ignore-scheduled t)
-  (setopt org-agenda-todo-ignore-deadlines t)
-  (setopt org-agenda-todo-ignore-time-comparison-use-seconds t)
+  (org-agenda-todo-ignore-scheduled t)
+  (org-agenda-todo-ignore-deadlines t)
+  (org-agenda-todo-ignore-time-comparison-use-seconds t)
 
   ;; Agenda Tagged Items
-  (setopt org-agenda-show-inherited-tags t)
-  (setopt org-agenda-use-tag-inheritance
-		  '(todo search agenda))
-  (setopt org-agenda-hide-tags-regexp nil)
-  (setopt org-agenda-tags-column 0)
+  (org-agenda-show-inherited-tags t)
+  (org-agenda-use-tag-inheritance
+   '(todo search agenda))
+  (org-agenda-hide-tags-regexp nil)
+  (org-agenda-tags-column 0)
 
   )
 
-;;; Performance Tweaks for Org Agenda
-(use-package org-agenda
+
+;;; Agenda files (set eagerly: refile targets and %^g tag completion use it)
+(use-package org
   :ensure nil
-  :after org
   :config
-  ;; (add-hook 'after-init-hook                ;;   then revert after-init
-  ;; #'(lambda () (setq org-agenda-show-inherited-tags 'always)))
-  :custom
-  (setopt org-agenda-skip-scheduled-if-deadline-is-shown 'not-today)
-  )
+  (setq org-agenda-files ef/agenda-files)
+  (setq org-agenda-skip-unavailable-files t))
 
 ;;; Org Log
 (use-package org
@@ -155,28 +158,36 @@
   )
 
 
-
 ;;; Org Agenda Custom Commands
 (use-package org
   :ensure nil
   :config
   (setq org-agenda-custom-commands
-		'(
-		  ;; Remove
-		  ("#" " To remove (Use C-k)"
-		   ((todo "DONE|CANCELED"))
-		   ((org-agenda-overriding-header "Items to remove")
-			))
-		  ;; Next Week Scheduled
-		  ("H" " Next week scheduled/deadline"
-		   agenda ""
-		   ((org-agenda-overriding-header "Next week")
-			(org-agenda-entry-types '(:deadline :scheduled))
-			(org-agenda-span 'week)
-			(org-deadline-warning-days 1)
-			))
+        '(
+          ;; Daily dashboard
+          ("d" "Daily dashboard"
+           ((agenda "" ((org-agenda-span 'day)))
+            (todo "IN-PROGRESS" ((org-agenda-overriding-header "In progress")))
+            (todo "TODO" ((org-agenda-overriding-header "Unscheduled tasks")
+                          (org-agenda-todo-ignore-scheduled 'all)))))
 
-		  ) ))
+          ;; Remove
+          ("#" " To remove (Use C-k)"
+           ((todo "DONE|CANCELED"))
+           ((org-agenda-overriding-header "Items to remove")
+            ))
+          ;; Next Week Scheduled
+          ("H" " Next week scheduled/deadline"
+           agenda ""
+           ((org-agenda-overriding-header "Next week")
+            (org-agenda-entry-types '(:deadline :scheduled))
+            (org-agenda-span 'week)
+            (org-agenda-start-day "+1w")
+            (org-agenda-start-on-weekday nil)
+            (org-deadline-warning-days 1)
+            ))
+
+          ) ))
 
 ;;; Org Clock
 (use-package org-clock
@@ -195,6 +206,9 @@
   (org-clock-persist t)
   (org-clock-persist-query-resume nil)
   ;; (org-clock-persist-file (user-data "org-clock-save.el"))
+  :config
+  ;; `org-clock-persist` has no effect without this
+  (org-clock-persistence-insinuate)
   )
 
 
