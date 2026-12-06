@@ -29,6 +29,11 @@
   :config
   ;; (setq cape-dict-file (concat user-emacs-directory "etc/dictionary.txt"))
   (setq cape-dict-file (expand-file-name "etc/dictionary.txt" user-emacs-directory))
+  (setq cape-dict-file
+        (seq-find #'file-exists-p
+                  (list (expand-file-name "etc/dictionary.txt" user-emacs-directory)
+                        "/usr/share/dict/words")
+                  cape-dict-file))
   ;; Make capfs composable
   ;; (advice-add #'eglot-completion-at-point :around #'cape-wrap-nonexclusive)
   (advice-add #'comint-completion-at-point :around #'cape-wrap-nonexclusive)
@@ -49,20 +54,20 @@
   ;; Eglot Tempel
   ;; FIXME
   (defun ef/prog-mode-capf ()
-	"Base capf for programming buffers."
-	(setq-local completion-at-point-functions
-				(list (cape-capf-super
-					   (cape-capf-case-fold #'cape-dabbrev)
-					   #'cape-file
-					   #'tempel-expand))))
+    "Base capf for programming buffers."
+    (setq-local completion-at-point-functions
+                (list (cape-capf-super
+                       (cape-capf-case-fold #'cape-dabbrev)
+                       #'cape-file
+                       #'tempel-expand))))
   (defun ef/text-mode-capf ()
-	"Base capf for prose buffers."
-	(setq-local completion-at-point-functions
-				(list #'cape-file
-					  (cape-capf-case-fold #'cape-dabbrev)
-					  #'cape-dict
-					  #'cape-emoji
-					  #'tempel-expand)))
+    "Base capf for prose buffers."
+    (setq-local completion-at-point-functions
+                (list #'cape-file
+                      (cape-capf-case-fold #'cape-dabbrev)
+                      #'cape-dict
+                      #'cape-emoji
+                      #'tempel-expand)))
 
   ;; (defun ef/org-mode-capf ()
   ;; 	"Capf for Org buffers: word completion first, then contextual."
@@ -80,29 +85,29 @@
   ;; 					   #'cape-dict
   ;; #'tempel-expand))))
   (defun ef/eglot-capf ()
-	"Capf for eglot-managed buffers."
-	(setq-local completion-at-point-functions
-				(list (cape-capf-super
-					   #'eglot-completion-at-point
-					   #'cape-dabbrev
-					   #'cape-file
-					   #'tempel-expand))))
+    "Capf for eglot-managed buffers."
+    (setq-local completion-at-point-functions
+                (list (cape-capf-super
+                       #'eglot-completion-at-point
+                       #'cape-dabbrev
+                       #'cape-file
+                       #'tempel-expand))))
 
   (defun ef/emacs-lisp-ignore-keywords (cand)
-	"Return non-nil if CAND is not a bare keyword, or point is after `:'."
-	(or (not (keywordp cand))
-		(eq (char-after (car completion-in-region--data)) ?:)))
+    "Return non-nil if CAND is not a bare keyword, or point is after `:'."
+    (or (not (keywordp cand))
+        (eq (char-after (car completion-in-region--data)) ?:)))
 
   (defun ef/elisp-mode-capf ()
-	"Capf for Emacs Lisp buffers: symbols + dabbrev, plus file fallback."
-	(setq-local completion-at-point-functions
-				(list (cape-capf-super
-					   (cape-capf-predicate
-						#'elisp-completion-at-point
-						#'ef/emacs-lisp-ignore-keywords)
-					   #'cape-dabbrev)
-					  #'cape-file)
-				cape-dabbrev-min-length 5))
+    "Capf for Emacs Lisp buffers: symbols + dabbrev, plus file fallback."
+    (setq-local completion-at-point-functions
+                (list (cape-capf-super
+                       (cape-capf-predicate
+                        #'elisp-completion-at-point
+                        #'ef/emacs-lisp-ignore-keywords)
+                       #'cape-dabbrev)
+                      #'cape-file)
+                cape-dabbrev-min-length 5))
 
   (add-hook 'prog-mode-hook #'ef/prog-mode-capf)
   (add-hook 'text-mode-hook #'ef/text-mode-capf)
@@ -111,13 +116,13 @@
   (add-hook 'emacs-lisp-mode-hook #'ef/elisp-mode-capf)
 
   (defun ef/org-mode-capf ()
-	(setq-local completion-at-point-functions
-				(list #'cape-dabbrev
-					  (cape-capf-super #'cape-dict #'cape-keyword)
-					  #'tempel-complete
-					  #'cape-tex
-					  #'cape-elisp-block
-					  #'cape-emoji)))
+    (setq-local completion-at-point-functions
+                (list #'cape-dabbrev
+                      (cape-capf-super #'cape-dict #'cape-keyword)
+                      #'tempel-complete
+                      #'cape-tex
+                      #'cape-elisp-block
+                      #'cape-emoji)))
   (add-hook 'org-mode-hook #'ef/org-mode-capf)
 
 
@@ -230,12 +235,12 @@
 ;; popup.
 (defun ef/org-mode-capf ()
   (setq-local completion-at-point-functions
-			  (list #'cape-dabbrev
-					(cape-capf-super #'cape-dict #'cape-keyword)
-					#'tempel-complete
-					#'cape-tex
-					#'cape-elisp-block
-					#'cape-emoji)))
+              (list #'cape-dabbrev
+                    (cape-capf-super #'cape-dict #'cape-keyword)
+                    #'tempel-complete
+                    #'cape-tex
+                    #'cape-elisp-block
+                    #'cape-emoji)))
 (add-hook 'org-mode-hook #'ef/org-mode-capf)
 
 
@@ -243,9 +248,9 @@
   :ensure t
   ;; Only in GUI mode
   ;;   :if (display-graphic-p)
-										; :hook
-										; ((minibufer-setup . corfu-enable-always-in-minibuffer
-										;                   ))
+                                        ; :hook
+                                        ; ((minibufer-setup . corfu-enable-always-in-minibuffer
+                                        ;                   ))
   :config
   (setq text-mode-ispell-word-completion nil)
   (setq read-extended-command-predicate #'command-completion-default-include-p)
@@ -253,16 +258,16 @@
   (setq corfu-min-width 50)
   (setq corfu-max-width corfu-min-width)
   (setq corfu-cycle t
-		corfu-auto t
-		corfu-auto-prefix 3
-		corfu-auto-delay 0.1
-		corfu-count 8
-		corfu-quit-no-match t
-		corfu-preselect 'valid
-		corfu-separator ?\s  ;; use space
-		corfu-scroll-margin 5
-		corfu-on-exact-match 'insert
-		corfu-quit-at-boundary 'insert)
+        corfu-auto t
+        corfu-auto-prefix 3
+        corfu-auto-delay 0.1
+        corfu-count 8
+        corfu-quit-no-match t
+        corfu-preselect 'valid
+        corfu-separator ?\s  ;; use space
+        corfu-scroll-margin 5
+        corfu-on-exact-match 'insert
+        corfu-quit-at-boundary 'insert)
   (setq corfu-popupinfo-delay '(0.5 . 0.2))
   (setq corfu-indexed-mode t)
   ;; Enable Corfu in minibufer as long as no other completion UI is active.
@@ -272,7 +277,7 @@
   ;;               (bound-and-true-p vertico--input))
   ;;     (setq-local corfu-auto nil)       ; Ensure auto completion is disabled
   ;;     (corfu-mode 1)))
-										; (add-hook 'minibuffer-setup-hook #'corfu-enable-always-in-minibuffer 1)
+                                        ; (add-hook 'minibuffer-setup-hook #'corfu-enable-always-in-minibuffer 1)
   ;; Ensure savehist is on and add corfu-history to it.
   (unless (bound-and-true-p savehist-mode) (savehist-mode 1))
   (add-to-list 'savehist-additional-variables 'corfu-history)
@@ -290,14 +295,14 @@
   ;;                  (eq (current-local-map) read-passwd-map)))))
   :preface
   (defun my/corfu-enable-in-minibuffer ()
-	"Enable Corfu in the minibuffer if `completion-at-point' is bound.
+    "Enable Corfu in the minibuffer if `completion-at-point' is bound.
 
 Auto-completion is disabled."
-	(when (where-is-internal #'completion-at-point (list (current-local-map)))
+    (when (where-is-internal #'completion-at-point (list (current-local-map)))
 
-	  (setq-local corfu-auto nil)
+      (setq-local corfu-auto nil)
 
-	  (corfu-mode 1)))
+      (corfu-mode 1)))
   (add-hook 'minibuffer-setup-hook #'my/corfu-enable-in-minibuffer)
   :init
   (global-corfu-mode)
@@ -305,13 +310,13 @@ Auto-completion is disabled."
   ;; (corfu-popupinfo-mode)
   (corfu-indexed-mode)
   :bind (:map corfu-map
-			  ("<tab>" . corfu-next)
-			  ("RET" . corfu-complete)
-			  ;; ("<tab>" . corfu-complete)
-			  ("SPC" . corfu-insert-separator)
-			  ("M-d" . corfu-info-documentation)
-			  ("<esc>" . corfu-quit)
-			  )
+              ("<tab>" . corfu-next)
+              ("RET" . corfu-complete)
+              ;; ("<tab>" . corfu-complete)
+              ("SPC" . corfu-insert-separator)
+              ("M-d" . corfu-info-documentation)
+              ("<esc>" . corfu-quit)
+              )
 
   )
 
@@ -369,10 +374,10 @@ Auto-completion is disabled."
   (setopt corfu-prescient-completion-style '(prescient flex))
   (setopt corfu-prescient-completion-category-overrides
 
-		  '(;; Include `partial-completion' to enable wildcards and partial paths.
-			(file (styles partial-completion prescient))
-			;; Eglot forces `flex' by default.
-			(eglot (styles prescient flex))))
+          '(;; Include `partial-completion' to enable wildcards and partial paths.
+            (file (styles partial-completion prescient))
+            ;; Eglot forces `flex' by default.
+            (eglot (styles prescient flex))))
   :config
   (corfu-prescient-mode 1)
   )
@@ -393,41 +398,41 @@ Auto-completion is disabled."
    '(:padding 0 :stroke 0 :margin 0 :radius 0 :heigh 0.8 :scale 1.0))
   (kind-icon-mapping
    '((array          "a"   :icon "symbol-array"       :face font-lock-type-face              :collection "nerd-fonts-codicons")
-	 (boolean        "b"   :icon "symbol-boolean"     :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
-	 (color          "#"   :icon "symbol-color"       :face success                          :collection "nerd-fonts-codicons")
-	 (command        "cm"  :icon "chevron-right"      :face default                          :collection "nerd-fonts-codicons")
-	 (constant       "co"  :icon "symbol-constant"    :face font-lock-constant-face          :collection "nerd-fonts-codicons")
-	 (class          "c"   :icon "symbol-class"       :face font-lock-type-face              :collection "nerd-fonts-codicons")
-	 (constructor    "cn"  :icon "symbol-method"      :face font-lock-function-name-face     :collection "nerd-fonts-codicons")
-	 (enum           "e"   :icon "symbol-enum"        :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
-	 (enummember     "em"  :icon "symbol-enum-member" :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
-	 (enum-member    "em"  :icon "symbol-enum-member" :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
-	 (event          "ev"  :icon "symbol-event"       :face font-lock-warning-face           :collection "nerd-fonts-codicons")
-	 (field          "fd"  :icon "symbol-field"       :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
-	 (file           "f"   :icon "symbol-file"        :face font-lock-string-face            :collection "nerd-fonts-codicons")
-	 (folder         "d"   :icon "folder"             :face font-lock-doc-face               :collection "nerd-fonts-codicons")
-	 (function       "f"   :icon "symbol-method"      :face font-lock-function-name-face     :collection "nerd-fonts-codicons")
-	 (interface      "if"  :icon "symbol-interface"   :face font-lock-type-face              :collection "nerd-fonts-codicons")
-	 (keyword        "kw"  :icon "symbol-keyword"     :face font-lock-keyword-face           :collection "nerd-fonts-codicons")
-	 (macro          "mc"  :icon "lambda"             :face font-lock-keyword-face)
-	 (magic          "ma"  :icon "lightbulb-autofix"  :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
-	 (method         "m"   :icon "symbol-method"      :face font-lock-function-name-face     :collection "nerd-fonts-codicons")
-	 (module         "{"   :icon "file-code-outline"  :face font-lock-preprocessor-face)
-	 (numeric        "nu"  :icon "symbol-numeric"     :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
-	 (operator       "op"  :icon "symbol-operator"    :face font-lock-comment-delimiter-face :collection "nerd-fonts-codicons")
-	 (param          "pa"  :icon "gear"               :face default                          :collection "nerd-fonts-codicons")
-	 (property       "pr"  :icon "symbol-property"    :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
-	 (reference      "rf"  :icon "library"            :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
-	 (snippet        "S"   :icon "symbol-snippet"     :face font-lock-string-face            :collection "nerd-fonts-codicons")
-	 (string         "s"   :icon "symbol-string"      :face font-lock-string-face            :collection "nerd-fonts-codicons")
-	 (struct         "%"   :icon "symbol-structure"   :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
-	 (text           "tx"  :icon "symbol-key"         :face font-lock-doc-face               :collection "nerd-fonts-codicons")
-	 (typeparameter  "tp"  :icon "symbol-parameter"   :face font-lock-type-face              :collection "nerd-fonts-codicons")
-	 (type-parameter "tp"  :icon "symbol-parameter"   :face font-lock-type-face              :collection "nerd-fonts-codicons")
-	 (unit           "u"   :icon "symbol-ruler"       :face font-lock-constant-face          :collection "nerd-fonts-codicons")
-	 (value          "v"   :icon "symbol-enum"        :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
-	 (variable       "va"  :icon "symbol-variable"    :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
-	 (t              "."   :icon "question"           :face font-lock-warning-face           :collection "nerd-fonts-codicons")))
+     (boolean        "b"   :icon "symbol-boolean"     :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
+     (color          "#"   :icon "symbol-color"       :face success                          :collection "nerd-fonts-codicons")
+     (command        "cm"  :icon "chevron-right"      :face default                          :collection "nerd-fonts-codicons")
+     (constant       "co"  :icon "symbol-constant"    :face font-lock-constant-face          :collection "nerd-fonts-codicons")
+     (class          "c"   :icon "symbol-class"       :face font-lock-type-face              :collection "nerd-fonts-codicons")
+     (constructor    "cn"  :icon "symbol-method"      :face font-lock-function-name-face     :collection "nerd-fonts-codicons")
+     (enum           "e"   :icon "symbol-enum"        :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
+     (enummember     "em"  :icon "symbol-enum-member" :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
+     (enum-member    "em"  :icon "symbol-enum-member" :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
+     (event          "ev"  :icon "symbol-event"       :face font-lock-warning-face           :collection "nerd-fonts-codicons")
+     (field          "fd"  :icon "symbol-field"       :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
+     (file           "f"   :icon "symbol-file"        :face font-lock-string-face            :collection "nerd-fonts-codicons")
+     (folder         "d"   :icon "folder"             :face font-lock-doc-face               :collection "nerd-fonts-codicons")
+     (function       "f"   :icon "symbol-method"      :face font-lock-function-name-face     :collection "nerd-fonts-codicons")
+     (interface      "if"  :icon "symbol-interface"   :face font-lock-type-face              :collection "nerd-fonts-codicons")
+     (keyword        "kw"  :icon "symbol-keyword"     :face font-lock-keyword-face           :collection "nerd-fonts-codicons")
+     (macro          "mc"  :icon "lambda"             :face font-lock-keyword-face)
+     (magic          "ma"  :icon "lightbulb-autofix"  :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
+     (method         "m"   :icon "symbol-method"      :face font-lock-function-name-face     :collection "nerd-fonts-codicons")
+     (module         "{"   :icon "file-code-outline"  :face font-lock-preprocessor-face)
+     (numeric        "nu"  :icon "symbol-numeric"     :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
+     (operator       "op"  :icon "symbol-operator"    :face font-lock-comment-delimiter-face :collection "nerd-fonts-codicons")
+     (param          "pa"  :icon "gear"               :face default                          :collection "nerd-fonts-codicons")
+     (property       "pr"  :icon "symbol-property"    :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
+     (reference      "rf"  :icon "library"            :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
+     (snippet        "S"   :icon "symbol-snippet"     :face font-lock-string-face            :collection "nerd-fonts-codicons")
+     (string         "s"   :icon "symbol-string"      :face font-lock-string-face            :collection "nerd-fonts-codicons")
+     (struct         "%"   :icon "symbol-structure"   :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
+     (text           "tx"  :icon "symbol-key"         :face font-lock-doc-face               :collection "nerd-fonts-codicons")
+     (typeparameter  "tp"  :icon "symbol-parameter"   :face font-lock-type-face              :collection "nerd-fonts-codicons")
+     (type-parameter "tp"  :icon "symbol-parameter"   :face font-lock-type-face              :collection "nerd-fonts-codicons")
+     (unit           "u"   :icon "symbol-ruler"       :face font-lock-constant-face          :collection "nerd-fonts-codicons")
+     (value          "v"   :icon "symbol-enum"        :face font-lock-builtin-face           :collection "nerd-fonts-codicons")
+     (variable       "va"  :icon "symbol-variable"    :face font-lock-variable-name-face     :collection "nerd-fonts-codicons")
+     (t              "."   :icon "question"           :face font-lock-warning-face           :collection "nerd-fonts-codicons")))
   :config
   (add-to-list 'corfu-margin-formatters #'kind-icon-margin-formatter))
 
@@ -446,7 +451,7 @@ Auto-completion is disabled."
   :ensure t
   :after vertico
   :bind (:map minibuffer-local-map
-			  ("M-A" . marginalia-cycle))
+              ("M-A" . marginalia-cycle))
   :config
   ;; (setq marginalia-annotators '(marginalia-annotators-heavy
   ;;                               marginalia-annotators-light
@@ -470,30 +475,30 @@ Auto-completion is disabled."
 (defun ef-orderless-literal (word _index _total)
   "Read WORD= as a literal string."
   (when (string-suffix-p "=" word)
-	;; The `orderless-literal' is how this should be treated by
-	;; orderless.  The `substring' form omits the `=' from the
-	;; pattern.
-	`(orderless-literal . ,(substring word 0 -1))))
+    ;; The `orderless-literal' is how this should be treated by
+    ;; orderless.  The `substring' form omits the `=' from the
+    ;; pattern.
+    `(orderless-literal . ,(substring word 0 -1))))
 
 (defun ef-orderless-beg-or-end (word _index _total)
   "Expand WORD~ to \\(^WORD\\|WORD$\\)."
   (when-let* (((string-suffix-p "~" word))
-			  (word (substring word 0 -1)))
-	`(orderless-regexp . ,(format "\\(^%s\\|%s$\\)" word word))))
+              (word (substring word 0 -1)))
+    `(orderless-regexp . ,(format "\\(^%s\\|%s$\\)" word word))))
 
 (use-package orderless
   :ensure t
   :config
   (setq orderless-component-separator 'orderless-escapable-split-on-space)
   (setq orderless-matching-styles '(
-									orderless-prefixes
-									orderless-regexp
-									orderless-initialism
-									orderless-literal))
+                                    orderless-prefixes
+                                    orderless-regexp
+                                    orderless-initialism
+                                    orderless-literal))
   (setq completion-styles '(orderless partial-completion basic))
   (setq completion-category-overrides '((file (styles partial-completion))
-										(eglot (styles orderless flex))
-										))
+                                        (eglot (styles orderless flex))
+                                        ))
   ;; General
   (setq completion-ignore-case t)
   (setq read-buffer-completion-ignore-case t)
@@ -501,15 +506,15 @@ Auto-completion is disabled."
   (setq read-file-name-completion-ignore-case t)
   (setq completion-category-defaults nil)
   (setq  completion-category-overrides
-		 '((file (styles partial-completion))))
+         '((file (styles partial-completion))))
   (setq orderless-style-dispatchers
-		'(ef-orderless-literal
-		  ef-orderless-beg-or-end))
+        '(ef-orderless-literal
+          ef-orderless-beg-or-end))
   (defun ef-orderless-file-ext (word _index _total)
-	"Expand WORD. to a file suffix when completing file names."
-	(when (and minibuffer-completing-file-name
-			   (string-suffix-p "." word))
-	  `(orderless-regexp . ,(format "\\.%s\\'" (substring word 0 -1)))))
+    "Expand WORD. to a file suffix when completing file names."
+    (when (and minibuffer-completing-file-name
+               (string-suffix-p "." word))
+      `(orderless-regexp . ,(format "\\.%s\\'" (substring word 0 -1)))))
 
 
   )
@@ -553,10 +558,10 @@ Auto-completion is disabled."
   ;; (add-hook 'text-mode-hook 'tempel-setup-capf)
   ;; Hippie Exapand Integration
   (defun tempel-hippie-try-expand (old)
-	"Integrate with hippie expand. Just put this function in `hippie-expand-try-functions-list'."
-	(if (not old)
-		(tempel-expand t)
-	  (undo 1)))
+    "Integrate with hippie expand. Just put this function in `hippie-expand-try-functions-list'."
+    (if (not old)
+        (tempel-expand t)
+      (undo 1)))
 
   (add-to-list 'hippie-expand-try-functions-list #'tempel-hippie-try-expand t)
   )
@@ -567,13 +572,13 @@ Auto-completion is disabled."
 (use-package vertico
   :ensure t
   :bind (:map vertico-map
-			  ("C-j" . vertico-next)
-			  ("C-k" . vertico-previous)
-			  ("C-f" . vertico-exit-input)
-			  ("C-c v r" . vertico-repeat)
-			  ("C-c v s" . vertico-suspend)
-			  :map minibuffer-local-map
-			  ("M-h" . vertico-directory-up))
+              ("C-j" . vertico-next)
+              ("C-k" . vertico-previous)
+              ("C-f" . vertico-exit-input)
+              ("C-c v r" . vertico-repeat)
+              ("C-c v s" . vertico-suspend)
+              :map minibuffer-local-map
+              ("M-h" . vertico-directory-up))
   ;;  :demand t
   ;;  :hook (after-init . vertico-mode)
   :config
@@ -609,9 +614,9 @@ Auto-completion is disabled."
   (vertico-prescient-completion-styles '(prescient flex))
   (vertico-prescient-completion-category-overrides
    '(
-	 (file (styles partial-completion prescient))
-	 (eglot (styles prescient flex))
-	 ))
+     (file (styles partial-completion prescient))
+     (eglot (styles prescient flex))
+     ))
   :config
   (vertico-prescient-mode 1)
   )
@@ -623,9 +628,9 @@ Auto-completion is disabled."
   ;; More convenient directory navigation commands
   :bind
   ( :map vertico-map
-	("RET" . vertico-directory-enter)
-	("DEL" . vertico-directory-delete-char)
-	("M-DEL" . vertico-directory-delete-word))
+    ("RET" . vertico-directory-enter)
+    ("DEL" . vertico-directory-delete-char)
+    ("M-DEL" . vertico-directory-delete-word))
   ;; Tidy shadowed file names
   :hook (rfn-eshadow-update-overlay . vertico-directory-tidy))
 
@@ -658,18 +663,18 @@ Auto-completion is disabled."
   :after vertico
   :config
   (setq vertico-multiform-categories
-		'((file grid)
-		  (imenu (vertico-count . 14))
-		  (jinx grid (vertico-grid-annotate . 20))
-		  ))
+        '((file grid)
+          (imenu (vertico-count . 14))
+          (jinx grid (vertico-grid-annotate . 20))
+          ))
 
   (setq vertico-multiform-commands
-		'((consult-line buffer)
-		  (consult-buffer buffer)
-		  (consult-org-heading buffer)
-		  (consult-imenu buffer)
-		  (consult-project-buffer buffer)
-		  (consult-project-extra-find buffer)))
+        '((consult-line buffer)
+          (consult-buffer buffer)
+          (consult-org-heading buffer)
+          (consult-imenu buffer)
+          (consult-project-buffer buffer)
+          (consult-project-extra-find buffer)))
   (vertico-multiform-mode 1)
   )
 
