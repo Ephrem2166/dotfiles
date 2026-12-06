@@ -53,21 +53,49 @@
   ;; (list (cape-capf-super #'cape-dabbrev #'cape-dict #'cape-keyword)))
   ;; Eglot Tempel
   ;; FIXME
+  (defun ef/add-capfs (&rest capfs)
+    "Append CAPFS buffer-locally, after the major mode's own capfs.
+`setq-local' would discard what python, sh, css, Org... set up themselves."
+    (dolist (capf capfs)
+      (add-hook 'completion-at-point-functions capf 90 t)))
+  ;; Prog Mode
+  ;; (defun ef/prog-mode-capf ()
+  ;;   "Base capf for programming buffers."
+  ;;   (setq-local completion-at-point-functions
+  ;;               (list (cape-capf-super
+  ;;                      (cape-capf-case-fold #'cape-dabbrev)
+  ;;                      #'cape-file
+  ;;                      #'tempel-expand))))
+  ;;
   (defun ef/prog-mode-capf ()
     "Base capf for programming buffers."
-    (setq-local completion-at-point-functions
-                (list (cape-capf-super
-                       (cape-capf-case-fold #'cape-dabbrev)
-                       #'cape-file
-                       #'tempel-expand))))
+    (ef/add-capfs (cape-capf-super
+                   (cape-capf-case-fold #'cape-dabbrev)
+                   #'cape-file
+                   #'tempel-expand)))
+
+
+
+  ;; (defun ef/text-mode-capf ()
+  ;;   "Base capf for prose buffers."
+  ;;   (setq-local completion-at-point-functions
+  ;;               (list #'cape-file
+  ;;                     (cape-capf-case-fold #'cape-dabbrev)
+  ;;                     #'cape-dict
+  ;;                     #'cape-emoji
+  ;;                     #'tempel-expand)))
+
   (defun ef/text-mode-capf ()
-    "Base capf for prose buffers."
-    (setq-local completion-at-point-functions
-                (list #'cape-file
-                      (cape-capf-case-fold #'cape-dabbrev)
-                      #'cape-dict
-                      #'cape-emoji
-                      #'tempel-expand)))
+    "Base capf for prose buffers (Org has its own: `ef/org-mode-capf')."
+    (unless (derived-mode-p 'org-mode)
+      (ef/add-capfs #'cape-file
+                    (cape-capf-case-fold #'cape-dabbrev)
+                    #'cape-dict
+                    #'cape-emoji
+                    #'tempel-expand)))
+
+
+
 
   ;; (defun ef/org-mode-capf ()
   ;; 	"Capf for Org buffers: word completion first, then contextual."
@@ -93,6 +121,7 @@
                        #'cape-file
                        #'tempel-expand))))
 
+
   (defun ef/emacs-lisp-ignore-keywords (cand)
     "Return non-nil if CAND is not a bare keyword, or point is after `:'."
     (or (not (keywordp cand))
@@ -115,14 +144,23 @@
   (add-hook 'eglot-managed-mode-hook #'ef/eglot-capf)
   (add-hook 'emacs-lisp-mode-hook #'ef/elisp-mode-capf)
 
+  ;; (defun ef/org-mode-capf ()
+  ;;   (setq-local completion-at-point-functions
+  ;;               (list #'cape-dabbrev
+  ;;                     (cape-capf-super #'cape-dict #'cape-keyword)
+  ;;                     #'tempel-complete
+  ;;                     #'cape-tex
+  ;;                     #'cape-elisp-block
+  ;;                     #'cape-emoji)))
+  ;;
   (defun ef/org-mode-capf ()
-    (setq-local completion-at-point-functions
-                (list #'cape-dabbrev
-                      (cape-capf-super #'cape-dict #'cape-keyword)
-                      #'tempel-complete
-                      #'cape-tex
-                      #'cape-elisp-block
-                      #'cape-emoji)))
+    "Capfs for Org buffers, appended after Org's own (tags, keywords, links)."
+    (ef/add-capfs #'cape-dabbrev
+                  (cape-capf-super #'cape-dict #'cape-keyword)
+                  #'tempel-complete
+                  #'cape-tex
+                  #'cape-elisp-block
+                  #'cape-emoji))
   (add-hook 'org-mode-hook #'ef/org-mode-capf)
 
 
@@ -269,7 +307,6 @@
         corfu-on-exact-match 'insert
         corfu-quit-at-boundary 'separator)
   ;; (setq corfu-popupinfo-delay '(0.5 . 0.2))
-  (setq corfu-indexed-mode t)
   ;; Enable Corfu in minibufer as long as no other completion UI is active.
   ;; (defun corfu-enable-always-in-minibuffer ()
   ;;   "Enable Corfu in the minibuffer if Vertico/Mct are not active."
@@ -296,7 +333,6 @@
   :preface
   (defun my/corfu-enable-in-minibuffer ()
     "Enable Corfu in the minibuffer if `completion-at-point' is bound.
-
 Auto-completion is disabled."
     (when (where-is-internal #'completion-at-point (list (current-local-map)))
 
@@ -308,7 +344,7 @@ Auto-completion is disabled."
   (global-corfu-mode)
   (corfu-history-mode)
   ;; (corfu-popupinfo-mode)
-  ;; (corfu-indexed-mode)
+  (corfu-indexed-mode)
   :bind (:map corfu-map
               ("<tab>" . corfu-next)
               ("RET" . corfu-complete)
@@ -552,7 +588,7 @@ Auto-completion is disabled."
   ;; 	(setq-local completion-at-point-functions
   ;; 				(cons #'tempel-expand
   ;; 					  completion-at-point-functions)))
- ;;
+  ;;
   ;; (add-hook 'conf-mode-hook 'tempel-setup-capf)
   ;; (add-hook 'prog-mode-hook 'tempel-setup-capf)
   ;; (add-hook 'text-mode-hook 'tempel-setup-capf)
@@ -563,7 +599,8 @@ Auto-completion is disabled."
         (tempel-expand t)
       (undo 1)))
 
-  (add-to-list 'hippie-expand-try-functions-list #'tempel-hippie-try-expand t)
+  (with-eval-after-load 'hippie-expand
+    (add-to-list 'hippie-expand-try-functions-list #'tempel-hippie-try-expand t))
   )
 
 ;;; Vertico
