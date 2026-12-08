@@ -287,7 +287,7 @@
     (add-hook 'org-agenda-finalize-hook #'org-modern-agenda)
 
     ;; Option 2: Globally
-    (global-org-modern-mode)
+    ;; (global-org-modern-mode)
 
     ;; Minimal UI
     (package-initialize)
