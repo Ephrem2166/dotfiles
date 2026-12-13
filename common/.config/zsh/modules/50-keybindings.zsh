@@ -132,7 +132,7 @@ bindkey '^[[1;3C' forward-word      # Alt+Right
 bindkey '^[[1;3D' backward-word     # Alt+Left
 bindkey '^[[3;5~' kill-word         # Ctrl+Delete
 bindkey '^[^?'    backward-kill-word  # Alt+Backspace (was kill-whole-line)
-bindkey '^H'      backward-kill-word  # Ctrl+Backspace (terminal sends ^H)
+bindkey '^H'      backward-kill-dir  # Ctrl+Backspace (terminal sends ^H)
 
 
 # ---------------------------------------------------------------------------
@@ -149,7 +149,7 @@ bindkey '^n'     vi-forward-blank-word
 bindkey '^[u'    undo
 bindkey '^[r'    redo
 bindkey '^[d'    kill-line
-bindkey '^[w'    backward-kill-dir
+bindkey '^[w'    backward-kill-word
 bindkey '^[y'    yank
 bindkey '^[e'    edit-command-line
 bindkey '^[s'    sudo-command-line       # Alt+s: toggle sudo (replaces spell-word)
