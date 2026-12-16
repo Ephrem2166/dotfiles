@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+killall -q waybar
+# killall -q dunst
+# killall -q dunstify
+
+if [[ -n "$DESKTOP_SESSION" && "$DESKTOP_SESSION" == "niri" ]]; then
+  CONFIG="$HOME/.config/waybar/niriconfig-v2.jsonc"
+  THEME="$HOME/.config/waybar/style-2.css"
+  # killall -SIGUSR2 waybar
+  waybar --config $CONFIG --style $THEME --log-level debug
+  notify-send -t 5000 -u low "Waybar" "󰑓 Waybar Reloaded"
+  # dunstify -e -t 5000 -u normal "󰑓  Waybar Reloaded"
+
+fi
