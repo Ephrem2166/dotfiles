@@ -50,3 +50,5 @@ common/.config/fish/functions/*
 
 
 common/.config/htop/htop_history
+
+hosts/thinkpad/wm/.config/qtile/__pycache__/
