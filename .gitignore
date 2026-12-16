@@ -20,6 +20,9 @@ common/.emacs.d/recentf
 common/.config/nvim/lazyvim.json
 common/.config/nvim/lazy-lock.json
 
+common/.config/fish/fish_variables
+
+
 common/.config/htop/htoprc
 
 
