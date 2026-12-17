@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -e
+
+cd "$(dirname "$0")"
+
+DRY_RUN=""
+TARGET=""
+
+for arg in "$@"; do
+  case "$arg" in
+    -n|--dry-run)
+      DRY_RUN="-nv"
+      ;;
+    -h|--help)
+      echo "Usage: ./install.sh [-n|--dry-run] [cachyos|void|opensuse|mba|dellxps|thinkpad]"
+      exit 0
+      ;;
+    *)
+      TARGET="$arg"
+      ;;
+  esac
+done
+
+if [ -z "$TARGET" ]; then
+  if [ -f /etc/os-release ]; then
+    . /etc/os-release
+    TARGET="$ID"
+  else
+    echo "Error: Could not detect OS."
+    exit 1
+  fi
+fi
+
+case "$TARGET" in
+  cachyos|mba)        HOST="mba" ;;
+  void|dellxps)       HOST="dellxps" ;;
+  opensuse*|thinkpad) HOST="thinkpad" ;;
+  *)
+    echo "Error: Unknown OS or host '$TARGET'."
+    echo "Usage: ./install.sh [-n|--dry-run] [cachyos|void|opensuse|mba|dellxps|thinkpad]"
+    exit 1
+    ;;
+esac
+
+run_stow() {
+  stow $DRY_RUN --no-folding --restow -t "$HOME" "$@"
+}
+
+[ -n "$DRY_RUN" ] && echo "=== Dry run for $HOST ==="
+
+run_stow -d . common
+run_stow -d "hosts/$HOST" wm
