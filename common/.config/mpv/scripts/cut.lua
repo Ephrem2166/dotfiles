@@ -20,7 +20,10 @@ local function cut(precise)
     local input = utils.join_path(mp.get_property("working-directory"), mp.get_property("path"))
     local base, ext = input:match("^(.*)(%.[^%./\\]+)$")
     if not base then mp.osd_message("Only works with local files") return end
-    local output = string.format("%s_cut_%d-%d%s", base, math.floor(a), math.floor(b), precise and ".mp4" or ext)
+    local home = os.getenv("HOME") or os.getenv("USERPROFILE")
+    local videos = utils.join_path(home, "Videos")
+    local name = mp.get_property("filename/no-ext")
+    local output = string.format("%s_cut_%d-%d%s", utils.join_path(videos, name), math.floor(a), math.floor(b), precise and ".mp4" or ext)
 
     local args = {"ffmpeg", "-n", "-v", "error", "-ss", tostring(a), "-i", input, "-t", tostring(b - a)}
     local codec = precise
