@@ -43,5 +43,9 @@ local function cut(precise)
         end)
 end
 
+mp.add_key_binding("Alt+c", "cut-cancel", function()
+    mp.osd_message(start_time and "Start point cleared" or "No start point set")
+    start_time = nil
+end)
 mp.add_key_binding("c", "cut-fast", function() cut(false) end)
 mp.add_key_binding("C", "cut-precise", function() cut(true) end)
